@@ -1,0 +1,241 @@
+<!-- ... existing code ... -->
+        // =========================================================================
+        // KONFIGURASI AWAL, SUBJEK (SEM 4 & SEM 5), PELAJAR CONTOH & STATE APLIKASI
+        // =========================================================================
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'enilai-seni-digital-v3';
+        const LOCAL_STORAGE_KEY = 'enilai_seni_digital_backup_v4';
+        const CUSTOM_FIREBASE_KEY = 'enilai_custom_firebase_config_v1';
+
+        // TAMPAL firebaseConfig ANDA DI SINI JIKA NAK AKTIFKAN SIMPANAN AWAN TERUS (atau guna butang "Sambung Awan" di UI)
+        const MANUAL_FIREBASE_CONFIG = null;
+        // Contoh:
+        // const MANUAL_FIREBASE_CONFIG = {
+        //     apiKey: "AIzaSy...",
+        //     authDomain: "projek-anda.firebaseapp.com",
+        //     projectId: "projek-anda",
+        //     storageBucket: "projek-anda.firebasestorage.app",
+        //     messagingSenderId: "123456789",
+        //     appId: "1:123456789:web:abcdef"
+        // };
+
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let unsubStudents = null;
+        let unsubSubjects = null;
+        let unsubEvaluations = null;
+        let unsubSettings = null;
+
+        function resolveFirebaseConfig() {
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                try {
+                    return typeof __firebase_config === 'string'
+                        ? JSON.parse(__firebase_config)
+                        : __firebase_config;
+                } catch (e) {
+                    console.warn("Gagal baca __firebase_config:", e);
+                }
+            }
+            if (MANUAL_FIREBASE_CONFIG && MANUAL_FIREBASE_CONFIG.projectId) {
+                return MANUAL_FIREBASE_CONFIG;
+            }
+            try {
+                const saved = localStorage.getItem(CUSTOM_FIREBASE_KEY);
+                if (saved) return JSON.parse(saved);
+            } catch (e) {
+                console.warn("Gagal baca konfigurasi Firebase tersimpan:", e);
+            }
+            return null;
+        }
+
+        function setCloudStatus(connected, labelText) {
+            const dot = document.getElementById('cloud-status-dot');
+            const label = document.getElementById('cloud-status-text');
+            if (dot) {
+                dot.className = connected
+                    ? 'inline-block w-2.5 h-2.5 rounded-full bg-emerald-500'
+                    : 'inline-block w-2.5 h-2.5 rounded-full bg-amber-500';
+            }
+            if (label) label.textContent = labelText;
+        }
+
+        window.openCloudConfigModal = function() {
+            const modal = document.getElementById('cloud-config-modal');
+            const textarea = document.getElementById('firebase-config-input');
+            if (textarea) {
+                const current = resolveFirebaseConfig();
+                textarea.value = current ? JSON.stringify(current, null, 2) : '';
+            }
+            if (modal) modal.classList.remove('hidden');
+        };
+
+        window.closeCloudConfigModal = function() {
+            const modal = document.getElementById('cloud-config-modal');
+            if (modal) modal.classList.add('hidden');
+        };
+
+        window.saveAndConnectFirebase = async function() {
+            const textarea = document.getElementById('firebase-config-input');
+            if (!textarea) return;
+            try {
+                const raw = textarea.value.trim();
+                const parsed = JSON.parse(raw);
+                if (!parsed.apiKey || !parsed.projectId) {
+                    showToast("Pastikan firebaseConfig ada apiKey dan projectId.", "error");
+                    return;
+                }
+                localStorage.setItem(CUSTOM_FIREBASE_KEY, JSON.stringify(parsed));
+                closeCloudConfigModal();
+                showToast("Konfigurasi awan disimpan. Menyambung semula...", "success");
+                await initApp();
+            } catch (err) {
+                showToast("Format JSON firebaseConfig tidak sah. Sila semak tanda koma & kurungan.", "error");
+            }
+        };
+<!-- ... existing code ... -->
+        // Semakan & paparan ringkas markah industri untuk rujukan pensyarah di tab Pemarkahan Pensyarah
+        window.renderIndustryReviewSummary = function(studentId, subjectId) {
+            const container = document.getElementById('lecturer-industry-summary');
+            if (!container) return;
+
+            const student = state.students.find(s => s.id === studentId);
+            const subject = state.subjects.find(s => s.id === subjectId);
+            if (!student || !subject) {
+                container.innerHTML = '';
+                return;
+            }
+
+            const indTasks = subject.tasks.filter(t => t.evaluator === 'industry');
+            container.innerHTML = `
+                <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-4 mb-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <div class="text-sm font-semibold text-amber-950">
+                            Semakan Markah Industri — ${escapeHtml(student.name)} (${escapeHtml(student.matric)})
+                        </div>
+                        <span class="text-xs px-2.5 py-1 rounded-full bg-amber-200/80 text-amber-950 font-medium">
+                            ${escapeHtml(subject.code)}
+                        </span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        ${indTasks.map(t => {
+                            const ev = getEvaluation(student.id, subject.id, t.id);
+                            return `
+                                <div class="rounded-lg bg-white border border-amber-200/80 p-3">
+                                    <div class="text-xs font-semibold text-slate-800">${escapeHtml(t.name)} (${t.weight}%)</div>
+                                    ${ev ? `
+                                        <div class="mt-1 text-sm font-bold text-emerald-700">
+                                            ${Number(ev.weightedScore || 0).toFixed(2)}%
+                                            <span class="text-xs font-normal text-slate-500">(${ev.rawScore}/${ev.maxRawScore} mentah)</span>
+                                        </div>
+                                        <div class="text-xs text-slate-600 mt-0.5">Penilai: ${escapeHtml(ev.evaluatorName || 'Industri')}</div>
+                                        ${ev.comment ? `<div class="text-xs text-slate-500 italic mt-1">"${escapeHtml(ev.comment)}"</div>` : ''}
+                                    ` : `
+                                        <div class="mt-1 text-xs text-slate-400">Belum dihantar oleh pihak industri.</div>
+                                    `}
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+        };
+
+        // Paparan kad 2 tugasan Institusi (Pensyarah) untuk pelajar & subjek yang dipilih
+        window.renderLecturerTasksCards = function() {
+            const container = document.getElementById('lecturer-tasks-container');
+            const studentId = document.getElementById('lec-student-select')?.value || '';
+            const subjectId = document.getElementById('lec-subject-select')?.value || '';
+            const reviewerName = document.getElementById('lec-reviewer-name')?.value || 'Pensyarah / Admin';
+
+            window.renderIndustryReviewSummary(studentId, subjectId);
+
+            if (!container) return;
+            const student = state.students.find(s => s.id === studentId);
+            const subject = state.subjects.find(s => s.id === subjectId);
+
+            if (!student || !subject) {
+                container.innerHTML = `<div class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">Pilih pelajar dan subjek untuk memaparkan 2 tugasan penilaian pensyarah (Institusi).</div>`;
+                return;
+            }
+
+            const instTasks = subject.tasks.filter(t => t.evaluator === 'institution');
+            container.innerHTML = instTasks.map(task => {
+                const existing = getEvaluation(student.id, subject.id, task.id);
+                const savedScores = existing?.scores || {};
+                const calc = calculateTaskScore(task, savedScores);
+
+                return `
+                    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm mb-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                            <div>
+                                <div class="text-base font-bold text-slate-900">${escapeHtml(task.name)}</div>
+                                <div class="text-xs text-slate-500">${escapeHtml(task.clo || '')} • Wajaran: <strong>${task.weight}%</strong> • Markah Mentah: <strong>${task.maxRawScore}</strong></div>
+                            </div>
+                            <div class="text-right">
+                                <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700" id="lec_preview_${task.id}">
+                                    ${calc.weightedScore.toFixed(2)}% (${calc.rawScore}/${calc.maxRawScore})
+                                </span>
+                                ${existing ? `<div class="text-[11px] text-emerald-600 mt-1">Tersimpan oleh ${escapeHtml(existing.evaluatorName || 'Pensyarah')}</div>` : ''}
+                            </div>
+                        </div>
+
+                        <div class="mt-4 space-y-3">
+                            ${task.criteria.map((c, idx) => {
+                                const currentVal = savedScores[c.id];
+                                return `
+                                    <div class="rounded-xl bg-slate-50 p-3.5 border border-slate-200/70">
+                                        <div class="text-xs font-semibold text-slate-800 mb-2">
+                                            ${idx + 1}. ${escapeHtml(c.title)} ${c.section ? `<span class="text-slate-400 font-normal">(${escapeHtml(c.section)})</span>` : ''}
+                                        </div>
+                                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                                            ${[4, 3, 2, 1, 0].map(val => {
+                                                const checked = currentVal === val ? 'checked' : '';
+                                                const desc = val === 0 ? 'Gagal penuhi kriteria (0)' : escapeHtml(c.levels?.[val] || `Tahap ${val}`);
+                                                return `
+                                                    <label class="cursor-pointer rounded-lg border border-slate-200 bg-white p-2 text-xs hover:border-indigo-400 transition has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50">
+                                                        <div class="flex items-center gap-1.5 font-semibold text-slate-800">
+                                                            <input type="radio" name="lec_score_${task.id}_${c.id}" value="${val}" ${checked}
+                                                                onchange="updateLecturerTaskPreview('${student.id}','${subject.id}','${task.id}')">
+                                                            <span>Skor ${val}</span>
+                                                        </div>
+                                                        <div class="text-[11px] text-slate-500 mt-1 line-clamp-2">${desc}</div>
+                                                    </label>
+                                                `;
+                                            }).join('')}
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+
+                        <div class="mt-4">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Ulasan Pensyarah (Pilihan)</label>
+                            <textarea id="lec_comment_${task.id}" rows="2" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="Catatan / maklum balas untuk pelajar...">${escapeHtml(existing?.comment || '')}</textarea>
+                        </div>
+
+                        <div class="mt-4 flex justify-end">
+                            <button type="button"
+                                onclick="saveLecturerTaskEvaluation('${student.id}','${subject.id}','${task.id}', document.getElementById('lec-reviewer-name')?.value || '${escapeHtml(reviewerName)}')"
+                                class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm">
+                                Simpan Markah ${escapeHtml(task.name)}
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        };
+
+        window.updateLecturerTaskPreview = function(studentId, subjectId, taskId) {
+            const subject = state.subjects.find(s => s.id === subjectId);
+            const task = subject?.tasks.find(t => t.id === taskId);
+            if (!task) return;
+            const scores = {};
+            task.criteria.forEach(c => {
+                const el = document.querySelector(`input[name="lec_score_${taskId}_${c.id}"]:checked`);
+                if (el) scores[c.id] = Number(el.value);
+            });
+            const calc = calculateTaskScore(task, scores);
+            const badge = document.getElementById(`lec_preview_${task.id}`);
+            if (badge) badge.textContent = `${calc.weightedScore.toFixed(2)}% (${calc.rawScore}/${calc.maxRawScore})`;
+        };
+<!-- ... existing code ... -->
