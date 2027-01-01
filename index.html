@@ -1,0 +1,2374 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>e-Nilai Seni Digital — Penilaian Industri & Institusi</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    #print-sheet { display: none; }
+    @media print {
+      .no-print, header, main { display: none !important; }
+      body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
+      #print-sheet { display: block !important; padding: 18px 22px; color: #0f172a; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+  <!-- Header -->
+  <header class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white font-bold flex items-center justify-center shadow-sm">
+          eN
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">e-Nilai Seni Digital</h1>
+          <p class="text-xs text-slate-500">Politeknik Tuanku Syed Sirajuddin • DCS4 &amp; DCS5</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="cloud-btn" onclick="openCloudModal()" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold">
+          <span id="cloud-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+          <span id="cloud-label">Mod Tempatan (Belum Sambung Awan)</span>
+        </button>
+
+        <button onclick="switchMode('industry')" id="btn-mode-industry" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700">
+          Borang Industri
+        </button>
+        <button onclick="switchMode('admin')" id="btn-mode-admin" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800">
+          Admin / Pensyarah
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast -->
+  <div id="toast" class="no-print fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl px-4 py-3 text-sm font-medium text-white shadow-lg"></div>
+
+  <!-- Lembaran Cetak Rasmi (A4 / Print-to-PDF) -->
+  <div id="print-sheet"></div>
+
+  <main class="max-w-7xl mx-auto px-4 py-6">
+    <!-- ==================== MOD INDUSTRI ==================== -->
+    <section id="view-industry" class="space-y-6">
+      <div class="rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-700 text-white p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="inline-block text-xs font-semibold uppercase tracking-wider bg-white/20 px-3 py-1 rounded-full mb-2">Pautan Penilai Industri</span>
+            <h2 class="text-xl sm:text-2xl font-bold">Penilaian Tugasan Industri Pelajar</h2>
+            <p class="text-sm text-emerald-50 mt-1">Pilih pelajar (automatik ikut kelas DCS4 / DCS5) &rarr; pilih subjek &rarr; isi 2 tugasan industri sahaja.</p>
+          </div>
+          <button onclick="copyIndustryLink()" class="no-print px-4 py-2 rounded-xl bg-white text-emerald-800 font-semibold text-xs sm:text-sm hover:bg-emerald-50">
+            Salin Link Industri
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">1. Pilih Pelajar</label>
+          <select id="ind-student" onchange="onIndustryStudentChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">2. Subjek (Mengikut Semester Pelajar)</label>
+          <select id="ind-subject" onchange="onIndustrySubjectChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">3. Pilih Tugasan Industri</label>
+          <select id="ind-task" onchange="renderIndustryTasks()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white"></select>
+        </div>
+      </div>
+
+      <div class="bg-white px-5 py-3.5 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+        <div id="ind-student-info" class="hidden rounded-xl bg-slate-100 border border-slate-200 px-4 py-2.5 text-xs sm:text-sm flex flex-wrap gap-x-5 gap-y-1"></div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Penilai / Mentor Industri</label>
+          <input id="ind-evaluator" type="text" placeholder="Contoh: En. Ahmad (Studio XYZ)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+      </div>
+
+      <div id="ind-task-status" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+      <div id="ind-tasks" class="space-y-4"></div>
+
+      <!-- Pengesahan Cop & Tandatangan -->
+      <div id="ind-submit-bar" class="hidden bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Pengesahan &amp; Penghantaran Tugasan Dipilih</h3>
+            <p class="text-xs text-slate-500">Pastikan cop rasmi syarikat dan tandatangan digital pada tugasan ini telah diisi sebelum menghantar.</p>
+          </div>
+          <div class="flex flex-wrap gap-3">
+            <button type="button" onclick="printIndustrySheet()" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-sm font-semibold">
+              Cetak / Simpan PDF
+            </button>
+            <button type="button" onclick="submitIndustryEvaluation()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm">
+              Kemaskini / Hantar Markah
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MOD ADMIN ==================== -->
+    <section id="view-admin" class="hidden space-y-6">
+      <!-- PIN Lock -->
+      <div id="admin-lock" class="max-w-md mx-auto bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+        <h2 class="text-lg font-bold text-slate-900">Akses Panel Admin / Pensyarah</h2>
+        <p class="text-xs text-slate-500">PIN lalai: <span class="font-mono font-semibold">1234</span></p>
+        <input id="admin-pin-input" type="password" placeholder="Masukkan PIN" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
+        <button onclick="unlockAdmin()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">
+          Buka Panel Admin
+        </button>
+      </div>
+
+      <!-- Admin Content -->
+      <div id="admin-panel" class="hidden space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="flex flex-wrap gap-2">
+            <button onclick="switchAdminTab('students')" data-tab="students" class="admin-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white">Pelajar</button>
+            <button onclick="switchAdminTab('lecturer')" data-tab="lecturer" class="admin-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700">Pemarkahan Pensyarah</button>
+            <button onclick="switchAdminTab('rubric')" data-tab="rubric" class="admin-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700">Rubrik</button>
+            <button onclick="switchAdminTab('report')" data-tab="report" class="admin-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700">Laporan &amp; CSV</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="admin-sem-filter" onchange="refreshAdminViews()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-semibold bg-white">
+              <option value="ALL">Semua Semester</option>
+              <option value="SEM4">Semester 4 (DCS4)</option>
+              <option value="SEM5">Semester 5 (DCS5)</option>
+            </select>
+            <button onclick="lockAdmin()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold hover:bg-slate-50">Kunci</button>
+          </div>
+        </div>
+
+        <!-- Tab Pelajar -->
+        <div id="tab-students" class="admin-section bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+          <h3 class="text-base font-bold">Tambah Pelajar</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <input id="stu-name" type="text" placeholder="Nama Pelajar" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <input id="stu-matric" type="text" placeholder="No. Matrik" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <select id="stu-class" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+              <option value="DCS4">DCS4 (Sem 4)</option>
+              <option value="DCS5">DCS5 (Sem 5)</option>
+            </select>
+            <input id="stu-company" type="text" placeholder="Nama Syarikat" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <button onclick="addStudent()" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">+ Tambah</button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="border-b border-slate-200 text-xs text-slate-500 uppercase">
+                  <th class="py-2.5 px-3">Nama</th>
+                  <th class="py-2.5 px-3">No. Matrik</th>
+                  <th class="py-2.5 px-3">Kelas</th>
+                  <th class="py-2.5 px-3">Syarikat</th>
+                  <th class="py-2.5 px-3 text-right">Tindakan</th>
+                </tr>
+              </thead>
+              <tbody id="students-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Tab Pemarkahan Pensyarah -->
+        <div id="tab-lecturer" class="admin-section hidden space-y-4">
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">1. Pilih Pelajar</label>
+              <select id="lec-student" onchange="onLecturerStudentChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">2. Pilih Subjek</label>
+              <select id="lec-subject" onchange="onLecturerSubjectChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">3. Pilih Tugasan Institusi</label>
+              <select id="lec-task" onchange="renderLecturerTasks()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Pensyarah</label>
+              <input id="lec-reviewer" type="text" value="Pensyarah PTSS" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
+            </div>
+          </div>
+          <div id="lec-industry-summary"></div>
+          <div id="lec-task-status" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+          <div id="lec-tasks" class="space-y-4"></div>
+          <div id="lec-submit-bar" class="hidden bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Simpan &amp; Kemaskini Tugasan Institusi</h3>
+                <p class="text-xs text-slate-500">Markah akan dikira automatik dan disegerakkan ke awan (Firestore).</p>
+              </div>
+              <div class="flex flex-wrap gap-3">
+                <button type="button" onclick="printLecturerSheet()" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-sm font-semibold">
+                  Cetak / Simpan PDF
+                </button>
+                <button type="button" onclick="submitLecturerEvaluation()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm">
+                  Kemaskini / Simpan Markah
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab Rubrik -->
+        <div id="tab-rubric" class="admin-section hidden bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base font-bold">Editor Rubrik &amp; Wajaran</h3>
+              <p class="text-xs text-slate-500">Ubah nama tugasan, peratus wajaran, atau kriteria pada bila-bila masa.</p>
+            </div>
+            <select id="rubric-subject" onchange="renderRubricEditor()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"></select>
+          </div>
+          <div id="rubric-editor" class="space-y-4"></div>
+        </div>
+
+        <!-- Tab Laporan -->
+        <div id="tab-report" class="admin-section hidden bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base font-bold">Laporan Gabungan (Industri + Institusi)</h3>
+              <p class="text-xs text-slate-500">Semua markah yang dihantar dipaparkan di sini dan boleh dieksport ke CSV.</p>
+            </div>
+            <button onclick="exportCSV()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold">
+              Eksport CSV
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="border-b border-slate-200 text-xs text-slate-500 uppercase">
+                  <th class="py-2.5 px-3">Pelajar</th>
+                  <th class="py-2.5 px-3">Kelas</th>
+                  <th class="py-2.5 px-3">Subjek</th>
+                  <th class="py-2.5 px-3">Markah Setiap Tugasan (Total / Wajaran)</th>
+                  <th class="py-2.5 px-3">Industri</th>
+                  <th class="py-2.5 px-3">Institusi</th>
+                  <th class="py-2.5 px-3">Jumlah (Total)</th>
+                  <th class="py-2.5 px-3">Indikator</th>
+                </tr>
+              </thead>
+              <tbody id="report-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Config Firebase -->
+  <div id="cloud-modal" class="no-print fixed inset-0 z-50 hidden bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">Sambungan Awan (Firebase Config)</h3>
+        <button onclick="closeCloudModal()" class="text-slate-400 hover:text-slate-700 text-lg">&times;</button>
+      </div>
+      <p class="text-xs text-slate-500">Tampal objek JSON <code class="bg-slate-100 px-1 rounded">firebaseConfig</code> anda jika mahu markah industri masuk terus ke Admin anda.</p>
+      <textarea id="firebase-json" rows="7" class="w-full rounded-xl border border-slate-300 p-3 text-xs font-mono" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'></textarea>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeCloudModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold">Batal</button>
+        <button onclick="saveFirebaseConfig()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Simpan &amp; Sambung</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const STORAGE_KEY = "enilai_dcs_state_v1";
+    const FB_KEY = "enilai_dcs_fb_config_v1";
+    const APP_ID = "enilai-seni-digital-ptss";
+
+    // Konfigurasi Firebase ditanam terus supaya penilai industri tidak perlu tampal config
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCqoEkQMRKKcNgrXO3CsMqhziH5PrfCDdE",
+      authDomain: "wbl-website-cd961.firebaseapp.com",
+      projectId: "wbl-website-cd961",
+      storageBucket: "wbl-website-cd961.firebasestorage.app",
+      messagingSenderId: "965335030270",
+      appId: "1:965335030270:web:8530e2f0a2a1f93d9148af",
+      measurementId: "G-NNQH4T0K3L"
+    };
+
+    const DEFAULT_SUBJECTS = [
+      {
+        id: "DVD40357",
+        semester: "SEM4",
+        code: "DVD40357",
+        name: "Digital Art Practices",
+        tasks: [
+          {
+            id: "40357-ind-1",
+            name: "Industry - Pitching",
+            evaluator: "industry",
+            weight: 20,
+            maxRaw: 20,
+            criteria: [
+              {
+                id: "c1",
+                title: "Relevance to Project Concept",
+                descriptions: {
+                  0: "Tiada kaitan dengan konsep projek atau tidak dibentangkan.",
+                  1: "Kaitan sangat minimum; idea kabur dan kurang sejajar dengan brief.",
+                  2: "Kaitan asas; beberapa elemen selari tetapi masih perlu penyesuaian.",
+                  3: "Jelas dan relevan dengan konsep projek serta memenuhi keperluan utama.",
+                  4: "Sangat relevan, kukuh dan memperkayakan arah konsep projek secara menyeluruh."
+                }
+              },
+              {
+                id: "c2",
+                title: "Diversity & Quality of References",
+                descriptions: {
+                  0: "Tiada rujukan visual atau rujukan tidak berkaitan.",
+                  1: "Rujukan terhad kepada satu sumber sahaja dan kualiti rendah.",
+                  2: "Ada kepelbagaian asas; kualiti rujukan sederhana.",
+                  3: "Pelbagai rujukan berkualiti tinggi dan menyokong reka bentuk.",
+                  4: "Sangat pelbagai, bernilai tinggi, tepat dan terkurasi dengan cemerlang."
+                }
+              },
+              {
+                id: "c3",
+                title: "Clear Delivery of Ideas",
+                descriptions: {
+                  0: "Penyampaian tidak teratur dan sukar difahami.",
+                  1: "Struktur lemah; idea kurang jelas kepada audiens.",
+                  2: "Boleh difahami tetapi beberapa bahagian meleret atau kurang fokus.",
+                  3: "Jelas, tersusun dan mudah diikuti.",
+                  4: "Sangat jelas, meyakinkan, berstruktur dan berimpak tinggi."
+                }
+              },
+              {
+                id: "c4",
+                title: "Confident Delivery",
+                descriptions: {
+                  0: "Tidak menunjukkan keyakinan atau gagal membentangkan.",
+                  1: "Kurang yakin; banyak teragak-agak dan bergantung pada teks.",
+                  2: "Keyakinan sederhana; komunikasi memadai.",
+                  3: "Yakin, terkawal dan bertenaga sepanjang pembentangan.",
+                  4: "Sangat yakin, karismatik dan responsif terhadap soalan."
+                }
+              },
+              {
+                id: "c5",
+                title: "Work Ethics",
+                descriptions: {
+                  0: "Mengabaikan etika kerja, masa dan arahan.",
+                  1: "Etika kerja kurang memuaskan; sering lewat atau kurang komitmen.",
+                  2: "Memenuhi keperluan asas etika kerja dan jadual.",
+                  3: "Berdisiplin, menepati masa dan bekerjasama dengan baik.",
+                  4: "Contoh teladan profesionalisme, integriti dan inisiatif tinggi."
+                }
+              }
+            ]
+          },
+          {
+            id: "40357-ind-2",
+            name: "Industry - Studiowork",
+            evaluator: "industry",
+            weight: 40,
+            maxRaw: 60,
+            criteria: [
+              {
+                id: "c1",
+                title: "Visual References Quality",
+                descriptions: {
+                  0: "Tiada rujukan visual disediakan.",
+                  1: "Rujukan kurang tepat atau beresolusi rendah.",
+                  2: "Rujukan memadai untuk tugasan asas.",
+                  3: "Rujukan berkualiti dan selari dengan gaya visual.",
+                  4: "Rujukan sangat berkualiti, konsisten dan berinspirasi tinggi."
+                }
+              },
+              {
+                id: "c2",
+                title: "Project Artefacts Quality",
+                descriptions: {
+                  0: "Tiada artifak projek dihasilkan.",
+                  1: "Artifak tidak lengkap atau banyak kecacatan ketara.",
+                  2: "Artifak siap pada tahap asas dengan beberapa kekurangan.",
+                  3: "Artifak kemas, lengkap dan berkualiti tinggi.",
+                  4: "Artifak bertaraf industri, sangat kemas dan inovatif."
+                }
+              },
+              {
+                id: "c3",
+                title: "Technical Execution",
+                descriptions: {
+                  0: "Tiada pelaksanaan teknikal yang sah.",
+                  1: "Pelaksanaan lemah; banyak ralat komposisi/format.",
+                  2: "Pelaksanaan mencukupi tetapi masih boleh diperhalusi.",
+                  3: "Pelaksanaan teknikal tepat dan terkawal.",
+                  4: "Pelaksanaan teknikal cemerlang tanpa kecacatan ketara."
+                }
+              },
+              {
+                id: "c4",
+                title: "Consistency & Innovation",
+                descriptions: {
+                  0: "Tiada konsistensi atau elemen inovasi.",
+                  1: "Gaya berubah-ubah; kurang kreativiti.",
+                  2: "Konsistensi sederhana dengan sedikit pendekatan baharu.",
+                  3: "Konsisten merentas hasil kerja dan ada nilai inovasi.",
+                  4: "Sangat konsisten, kohesif dan menampilkan inovasi luar biasa."
+                }
+              }
+            ]
+          },
+          {
+            id: "40357-ins-1",
+            name: "Institution - Field Work",
+            evaluator: "institution",
+            weight: 20,
+            maxRaw: 32,
+            criteria: [
+              { id: "c1", title: "Concept Sketches", descriptions: { 0: "Tiada lakaran konsep dihasilkan atau tidak dihantar.", 1: "Lakaran sangat kasar, terhad dan kurang menggambarkan idea.", 2: "Lakaran asas mencukupi tetapi masih memerlukan perincian.", 3: "Lakaran jelas, terarah dan menyokong konsep tugasan.", 4: "Lakaran sangat matang, terperinci dan bertaraf profesional." } },
+              { id: "c2", title: "Visual References", descriptions: { 0: "Tiada rujukan visual disertakan.", 1: "Rujukan minimum atau kurang relevan dengan tugasan.", 2: "Rujukan sederhana dan mencukupi untuk panduan asas.", 3: "Rujukan berkualiti, tepat dan selari dengan gaya projek.", 4: "Rujukan sangat komprehensif, terkurasi dan berimpak tinggi." } },
+              { id: "c3", title: "Conceptual Style Guides", descriptions: { 0: "Tiada panduan gaya konseptual disediakan.", 1: "Panduan tidak lengkap dan tidak konsisten.", 2: "Panduan asas meliputi warna atau tipografi sahaja.", 3: "Panduan jelas, konsisten dan mudah dirujuk.", 4: "Panduan lengkap, sistematik dan bertaraf industri." } },
+              { id: "c4", title: "Digital Tools & Techniques", descriptions: { 0: "Tidak menggunakan perisian atau teknik digital yang sesuai.", 1: "Penggunaan perisian sangat asas dan banyak kelemahan.", 2: "Penggunaan memadai dengan sedikit isu teknikal.", 3: "Mahir, tepat dan cekap mengendalikan alat digital.", 4: "Sangat mahir, inovatif dan bebas ralat teknikal." } }
+            ]
+          },
+          {
+            id: "40357-ins-2",
+            name: "Institution - Creative Brief",
+            evaluator: "institution",
+            weight: 20,
+            maxRaw: 32,
+            criteria: [
+              { id: "c1", title: "Project Title & Background", descriptions: { 0: "Tiada maklumat tajuk atau latar belakang projek.", 1: "Kurang jelas dan tidak menerangkan konteks utama.", 2: "Memadai dengan penerangan asas latar belakang.", 3: "Jelas, tepat dan mengaitkan konteks dengan baik.", 4: "Sangat jelas, menyeluruh dan berimpak tinggi." } },
+              { id: "c2", title: "Scope & Audience", descriptions: { 0: "Skop dan sasaran audiens tidak dinyatakan.", 1: "Kabur dan terlalu umum tanpa justifikasi.", 2: "Asas dan sebahagiannya sejajar dengan projek.", 3: "Tepat, realistik dan bersesuaian dengan sasaran.", 4: "Sangat jelas, berasas data/rujukan dan terperinci." } },
+              { id: "c3", title: "Process & Deliverables", descriptions: { 0: "Tiada perancangan proses atau senarai serahan.", 1: "Kurang tersusun; garis masa tidak jelas.", 2: "Sederhana; senarai serahan asas disediakan.", 3: "Teratur, realistik dan memenuhi keperluan tugasan.", 4: "Sangat terperinci, tersusun dan mudah dipantau." } },
+              { id: "c4", title: "Adaptation & Challenges", descriptions: { 0: "Tiada refleksi atau analisis cabaran.", 1: "Refleksi minimum dan kurang kritis.", 2: "Sederhana; menyebut isu asas sahaja.", 3: "Analitis, relevan dan mencadangkan penyelesaian.", 4: "Sangat matang, konstruktif dan berpandangan jauh." } }
+            ]
+          }
+        ]
+      },
+      {
+        id: "DVD403610",
+        semester: "SEM4",
+        code: "DVD403610",
+        name: "Digital Art Production",
+        tasks: [
+          {
+            id: "403610-ind-1",
+            name: "Industry - Company Appraisal",
+            evaluator: "industry",
+            weight: 20,
+            maxRaw: 20,
+            criteria: [
+              { id: "c1", title: "Technical Skills & Workflow", descriptions: { 0: "Tiada bukti kemahiran teknikal atau aliran kerja.", 1: "Kemahiran rendah; aliran kerja tidak tersusun.", 2: "Aliran kerja asas dengan beberapa kelemahan.", 3: "Cekap, tersusun dan mematuhi prosedur studio.", 4: "Sangat mahir, efisien dan bertaraf profesional." } },
+              { id: "c2", title: "Adaptability & Problem Solving", descriptions: { 0: "Gagal menyesuaikan diri dengan keperluan tugasan.", 1: "Sukar menyelesaikan isu dan lambat bertindak.", 2: "Sederhana; memerlukan bimbingan kerap.", 3: "Proaktif menyelesaikan masalah dengan berkesan.", 4: "Sangat adaptif, kreatif dan berdikari." } },
+              { id: "c3", title: "VBE1 Dignity & Reciprocity", descriptions: { 0: "Tiada amalan nilai, hormat atau etika kerja.", 1: "Kurang memuaskan; komunikasi kurang beradab.", 2: "Memadai; menghormati arahan asas pasukan.", 3: "Menghormati, kolaboratif dan beretika tinggi.", 4: "Cemerlang dalam nilai, empati dan kerjasama." } },
+              { id: "c4", title: "ESD SC5 Engagement", descriptions: { 0: "Tiada penglibatan terhadap kelestarian/komuniti.", 1: "Penglibatan minimum dan kurang relevan.", 2: "Sederhana; kesedaran asas ditunjukkan.", 3: "Aktif, relevan dan menyumbang kepada tugasan.", 4: "Sangat aktif, berimpak dan menyeluruh." } },
+              { id: "c5", title: "Clarity of Viewpoints", descriptions: { 0: "Pandangan tidak jelas atau tidak disampaikan.", 1: "Kurang teratur dan sukar difahami.", 2: "Boleh difahami tetapi kurang berstruktur.", 3: "Jelas, berfakta dan mudah diikuti.", 4: "Sangat jelas, meyakinkan dan bernas." } }
+            ]
+          },
+          {
+            id: "403610-ind-2",
+            name: "Industry - Project",
+            evaluator: "industry",
+            weight: 40,
+            maxRaw: 40,
+            criteria: [
+              { id: "c1", title: "Technical Execution & Quality", descriptions: { 0: "Projek tidak lengkap atau tiada pelaksanaan teknikal.", 1: "Kualiti rendah; banyak kecacatan ketara.", 2: "Kualiti asas; memenuhi keperluan minimum.", 3: "Kualiti tinggi, kemas dan terkawal.", 4: "Kualiti cemerlang bertaraf industri." } },
+              { id: "c2", title: "Design Foundations & Creativity", descriptions: { 0: "Tiada asas reka bentuk atau kreativiti.", 1: "Lemah; komposisi dan warna tidak seimbang.", 2: "Sederhana; idea agak konvensional.", 3: "Kukuh, kreatif dan menarik secara visual.", 4: "Sangat kreatif, asli dan berimpak tinggi." } },
+              { id: "c3", title: "Process & Workflow", descriptions: { 0: "Tiada proses kerja atau fail tersusun.", 1: "Tidak teratur dan sukar disemak.", 2: "Asas; penamaan dan struktur memadai.", 3: "Kemaskini, sistematik dan mudah diakses.", 4: "Sangat sistematik, pantas dan sedia serah." } },
+              { id: "c4", title: "Professionalism & Industry Readiness", descriptions: { 0: "Tidak bersedia untuk persekitaran industri.", 1: "Kurang bersedia; perlu banyak pemantauan.", 2: "Sederhana; memenuhi ekspektasi asas.", 3: "Bersedia untuk industri dan menepati masa.", 4: "Sangat bersedia, berdaya saing dan berdikari." } }
+            ]
+          },
+          {
+            id: "403610-ins-1",
+            name: "Institution - Presentation",
+            evaluator: "institution",
+            weight: 15,
+            maxRaw: 20,
+            criteria: [
+              { id: "c1", title: "Design Process Identification", descriptions: { 0: "Tidak mengenal pasti proses reka bentuk.", 1: "Minimum; penerangan proses sangat ringkas.", 2: "Asas; beberapa fasa dijelaskan.", 3: "Jelas dan menghubungkan setiap fasa produksi.", 4: "Sangat jelas, menyeluruh dan kritis." } },
+              { id: "c2", title: "Tool & Function Usage", descriptions: { 0: "Tidak menerangkan penggunaan alat/fungsi.", 1: "Lemah; pemahaman fungsi terhad.", 2: "Sederhana; penggunaan asas dinyatakan.", 3: "Tepat dan menunjukkan penguasaan alat.", 4: "Sangat mahir dengan justifikasi teknikal kukuh." } },
+              { id: "c3", title: "VBE1 & ESD SC5", descriptions: { 0: "Tiada rujukan nilai atau kelestarian.", 1: "Kurang jelas dan terpisah daripada projek.", 2: "Memadai; disentuh secara ringkas.", 3: "Baik dan diintegrasi dengan relevan.", 4: "Cemerlang dan menyokong naratif projek." } },
+              { id: "c4", title: "Professional Delivery", descriptions: { 0: "Lemah dan gagal menyampaikan mesej.", 1: "Kurang yakin; struktur slaid/demo lemah.", 2: "Sederhana; penyampaian mencukupi.", 3: "Yakin, kemas dan menepati masa.", 4: "Sangat meyakinkan, bertenaga dan berimpak." } }
+            ]
+          },
+          {
+            id: "403610-ins-2",
+            name: "Institution - Field Work",
+            evaluator: "institution",
+            weight: 25,
+            maxRaw: 28,
+            criteria: [
+              { id: "c1", title: "Pre-Production", descriptions: { 0: "Tiada dokumen atau bahan pra-produksi.", 1: "Kurang lengkap; perancangan tidak jelas.", 2: "Asas; elemen utama disediakan.", 3: "Lengkap, teratur dan menyokong produksi.", 4: "Sangat lengkap, terperinci dan sedia guna." } },
+              { id: "c2", title: "Production", descriptions: { 0: "Tiada hasil kerja fasa produksi.", 1: "Kurang lengkap; banyak ralat visual.", 2: "Asas; memenuhi syarat minimum.", 3: "Lengkap, kemas dan konsisten.", 4: "Sangat lengkap, berkualiti tinggi dan tepat." } },
+              { id: "c3", title: "Post-Production", descriptions: { 0: "Tiada proses atau hasil pasca-produksi.", 1: "Kurang lengkap; suntingan kasar.", 2: "Asas; eksport dan kemasan memadai.", 3: "Lengkap, halus dan menepati spesifikasi.", 4: "Sangat lengkap, kemas dan bertaraf akhir." } }
+            ]
+          }
+        ]
+      },
+      {
+        id: "DVD50376",
+        semester: "SEM5",
+        code: "DVD50376",
+        name: "Digital Art Development",
+        tasks: [
+          {
+            id: "50376-ind-1",
+            name: "Industry - Studio Work 1",
+            evaluator: "industry",
+            weight: 30,
+            maxRaw: 40,
+            criteria: [
+              { id: "c1", title: "Project Direction & Progress (50%)", descriptions: { 0: "Tiada kemajuan atau hala tuju projek.", 1: "Di bawah 50%; banyak bahagian tertangguh.", 2: "Hampir 50%; hala tuju asas difahami.", 3: "Mencapai 50% dengan baik dan terarah.", 4: "Melebihi jangkaan 50% dengan kualiti mantap." } },
+              { id: "c2", title: "Visual Development & Tools", descriptions: { 0: "Tiada pembangunan visual.", 1: "Lemah; gaya tidak konsisten.", 2: "Sederhana; penggunaan alat asas.", 3: "Kukuh; pembangunan visual meyakinkan.", 4: "Sangat mantap, inovatif dan tepat." } },
+              { id: "c3", title: "Process & Log Book", descriptions: { 0: "Tiada log book atau rekod proses.", 1: "Tidak dikemaskini dan sukar dirujuk.", 2: "Asas; catatan berkala tetapi ringkas.", 3: "Teratur, lengkap dan berdokumentasi baik.", 4: "Sangat terperinci, kemas dan profesional." } },
+              { id: "c4", title: "Reflection", descriptions: { 0: "Tiada refleksi diberikan.", 1: "Ringkas dan kurang tepat.", 2: "Sederhana; menyentuh isu permukaan.", 3: "Jelas dan menilai kekuatan/kelemahan.", 4: "Sangat mendalam dan membina untuk fasa seterusnya." } }
+            ]
+          },
+          {
+            id: "50376-ind-2",
+            name: "Industry - Studio Work 2",
+            evaluator: "industry",
+            weight: 30,
+            maxRaw: 40,
+            criteria: [
+              { id: "c1", title: "Finalization & 80% Progress", descriptions: { 0: "Tiada kemajuan ke arah penyiapan.", 1: "Kurang memuaskan; jauh daripada 80%.", 2: "Hampir 80%; beberapa komponen tertinggal.", 3: "Mencapai 80% dengan kemas.", 4: "Hampir siap sepenuhnya dengan kualiti tinggi." } },
+              { id: "c2", title: "Refinement & Cohesion", descriptions: { 0: "Tiada kemasan atau kesatuan visual.", 1: "Lemah; elemen kelihatan berasingan.", 2: "Sederhana; kesatuan asas dicapai.", 3: "Harmoni dan konsisten merentas aset.", 4: "Sangat kohesif dan matang secara visual." } },
+              { id: "c3", title: "Revisions & Feedback", descriptions: { 0: "Tiada semakan maklum balas dilakukan.", 1: "Diabaikan atau tidak dipatuhi.", 2: "Sebahagian maklum balas diterapkan.", 3: "Diterapkan baik dan meningkatkan hasil.", 4: "Diintegrasi cemerlang dengan justifikasi jelas." } },
+              { id: "c4", title: "Readiness for Presentation", descriptions: { 0: "Tidak bersedia untuk pembentangan.", 1: "Kurang bersedia; bahan tidak lengkap.", 2: "Sederhana; boleh dibentangkan secara asas.", 3: "Bersedia dan teratur untuk pembentangan.", 4: "Sangat bersedia, lengkap dan meyakinkan." } }
+            ]
+          },
+          {
+            id: "50376-ins-1",
+            name: "Institution - Pitching",
+            evaluator: "institution",
+            weight: 20,
+            maxRaw: 36,
+            criteria: [
+              { id: "c1", title: "Idea & Content Quality", descriptions: { 0: "Tiada idea atau kandungan pitching.", 1: "Lemah; kurang mendalam dan tidak fokus.", 2: "Sederhana; memenuhi keperluan asas.", 3: "Kukuh, tersusun dan relevan.", 4: "Sangat inovatif, bernas dan berimpak." } },
+              { id: "c2", title: "Presentation Design", descriptions: { 0: "Tiada reka bentuk pembentangan.", 1: "Kurang kemas dan sukar dibaca.", 2: "Sederhana; susun atur asas.", 3: "Kemas, menarik dan konsisten.", 4: "Bertaraf profesional dan sangat visual." } },
+              { id: "c3", title: "Industry & Ethics (VBE 3)", descriptions: { 0: "Tiada pertimbangan industri atau etika.", 1: "Kurang jelas dan tidak dibincangkan.", 2: "Memadai; kesedaran asas ditunjukkan.", 3: "Jelas dan selari dengan amalan industri.", 4: "Sangat matang, beretika dan berwawasan." } },
+              { id: "c4", title: "Communication", descriptions: { 0: "Lemah dan tidak berkesan.", 1: "Kurang jelas; pacing tidak terkawal.", 2: "Sederhana; mesej dapat difahami.", 3: "Jelas, yakin dan responsif.", 4: "Sangat meyakinkan dan berkarisma." } }
+            ]
+          },
+          {
+            id: "50376-ins-2",
+            name: "Institution - Creative Brief",
+            evaluator: "institution",
+            weight: 20,
+            maxRaw: 36,
+            criteria: [
+              { id: "c1", title: "Project Direction & Purpose", descriptions: { 0: "Tiada hala tuju atau tujuan projek.", 1: "Kabur dan tidak selari dengan brief.", 2: "Asas; tujuan dinyatakan secara umum.", 3: "Jelas, fokus dan berasas.", 4: "Sangat jelas, strategik dan menyeluruh." } },
+              { id: "c2", title: "Concept & Innovation", descriptions: { 0: "Tiada konsep atau unsur inovasi.", 1: "Kurang asli; meniru secara langsung.", 2: "Sederhana; variasi asas.", 3: "Kreatif dan bernilai tambah.", 4: "Sangat inovatif dan membezakan projek." } },
+              { id: "c3", title: "Visual & Technical Planning", descriptions: { 0: "Tiada perancangan visual atau teknikal.", 1: "Kurang terancang; banyak jurang.", 2: "Sederhana; pelan asas disediakan.", 3: "Terancang, realistik dan jelas.", 4: "Sangat terperinci, lengkap dan boleh laksana." } },
+              { id: "c4", title: "Communication & Quality", descriptions: { 0: "Lemah dan tidak tersusun.", 1: "Kurang kemas; banyak ralat bahasa/format.", 2: "Sederhana; boleh dibaca dengan baik.", 3: "Baik, kemas dan konsisten.", 4: "Cemerlang, tepat dan bertaraf laporan rasmi." } }
+            ]
+          }
+        ]
+      },
+      {
+        id: "DVD503812",
+        semester: "SEM5",
+        code: "DVD503812",
+        name: "Digital Art Project",
+        tasks: [
+          {
+            id: "503812-ind-1",
+            name: "Industry - Company Appraisal",
+            evaluator: "industry",
+            weight: 20,
+            maxRaw: 32,
+            criteria: [
+              { id: "c1", title: "Content & Message Clarity", descriptions: { 0: "Kandungan dan mesej tidak jelas.", 1: "Kurang jelas; sukar dikaitkan dengan projek.", 2: "Sederhana; mesej asas tersampaikan.", 3: "Jelas, tepat dan berstruktur.", 4: "Sangat jelas, tajam dan meyakinkan." } },
+              { id: "c2", title: "VBE 4 & Visual Elements", descriptions: { 0: "Tiada elemen nilai atau visual.", 1: "Lemah; tidak seimbang.", 2: "Sederhana; memenuhi keperluan asas.", 3: "Kukuh dan selari dengan nilai projek.", 4: "Cemerlang dan menyatu dengan harmoni." } },
+              { id: "c3", title: "Branding & SC1", descriptions: { 0: "Tiada identiti penjenamaan.", 1: "Kurang konsisten; tidak menonjol.", 2: "Asas; elemen jenama diperkenalkan.", 3: "Konsisten dan menyokong projek.", 4: "Sangat berimpak dan mudah diingati." } },
+              { id: "c4", title: "SC4 & SC8 Strategy", descriptions: { 0: "Tiada strategi dinyatakan.", 1: "Lemah; tidak realistik.", 2: "Sederhana; pendekatan asas.", 3: "Relevan dan tersusun.", 4: "Sangat strategik dan berkesan." } }
+            ]
+          },
+          {
+            id: "503812-ind-2",
+            name: "Industry - Project",
+            evaluator: "industry",
+            weight: 40,
+            maxRaw: 60,
+            criteria: [
+              { id: "c1", title: "Concept & Composition", descriptions: { 0: "Tiada konsep atau komposisi.", 1: "Lemah; tidak seimbang.", 2: "Sederhana; susunan asas.", 3: "Seimbang, jelas dan menarik.", 4: "Sangat cemerlang dan berimpak tinggi." } },
+              { id: "c2", title: "Technical Skill & Appeal", descriptions: { 0: "Tiada kemahiran teknikal.", 1: "Rendah; banyak kekurangan kemasan.", 2: "Sederhana; daya tarikan asas.", 3: "Tinggi, kemas dan meyakinkan.", 4: "Luar biasa dan bertaraf industri." } },
+              { id: "c3", title: "Storytelling & Trends", descriptions: { 0: "Tiada penceritaan.", 1: "Kurang jelas; tidak selari konteks.", 2: "Asas; alur cerita ringkas.", 3: "Menarik dan relevan dengan trend semasa.", 4: "Sangat berkesan, emosi kuat dan asli." } },
+              { id: "c4", title: "Problem Solving & Responsibility", descriptions: { 0: "Tiada tanggungjawab atau penyelesaian isu.", 1: "Lemah; sering bergantung pada orang lain.", 2: "Sederhana; menyelesaikan isu asas.", 3: "Bertanggungjawab dan proaktif.", 4: "Sangat matang, berdikari dan boleh diharap." } }
+            ]
+          },
+          {
+            id: "503812-ins-1",
+            name: "Institution - Presentation",
+            evaluator: "institution",
+            weight: 15,
+            maxRaw: 32,
+            criteria: [
+              { id: "c1", title: "Final Art & Concept", descriptions: { 0: "Tiada karya akhir atau konsep.", 1: "Kurang matang; tidak lengkap.", 2: "Sederhana; konsep asas dipaparkan.", 3: "Kukuh dan selari dengan brief.", 4: "Cemerlang, lengkap dan berimpak." } },
+              { id: "c2", title: "Marketing Integration", descriptions: { 0: "Tiada integrasi pemasaran.", 1: "Lemah; tidak berkaitan.", 2: "Asas; rujukan umum.", 3: "Relevan dan menyokong nilai komersial.", 4: "Sangat berkesan dan strategik." } },
+              { id: "c3", title: "Delivery & Engagement", descriptions: { 0: "Lemah dan tidak melibatkan audiens.", 1: "Kurang jelas; kurang bertenaga.", 2: "Sederhana; penyampaian memadai.", 3: "Menarik, jelas dan terkawal.", 4: "Sangat meyakinkan dan interaktif." } },
+              { id: "c4", title: "Effectiveness & Professionalism", descriptions: { 0: "Lemah dan tidak profesional.", 1: "Kurang kemas; banyak kekurangan.", 2: "Sederhana; memenuhi syarat asas.", 3: "Profesional dan menepati masa.", 4: "Sangat profesional dan bertaraf tinggi." } }
+            ]
+          },
+          {
+            id: "503812-ins-2",
+            name: "Institution - Studio Work",
+            evaluator: "institution",
+            weight: 25,
+            maxRaw: 32,
+            criteria: [
+              { id: "c1", title: "Pre-Production & Mood Board", descriptions: { 0: "Tiada pra-produksi atau mood board.", 1: "Kurang lengkap; rujukan tidak fokus.", 2: "Asas; elemen utama ada.", 3: "Lengkap, kemas dan terarah.", 4: "Sangat lengkap dan berinspirasi." } },
+              { id: "c2", title: "Asset Design & Tools", descriptions: { 0: "Tiada reka bentuk aset.", 1: "Lemah; penggunaan alat terhad.", 2: "Sederhana; aset asas.", 3: "Tepat dan konsisten.", 4: "Sangat mahir dan berkualiti tinggi." } },
+              { id: "c3", title: "File & Technical Specs", descriptions: { 0: "Tidak patuh spesifikasi fail.", 1: "Banyak ralat resolusi/format.", 2: "Memadai; beberapa penyesuaian kecil.", 3: "Patuh spesifikasi dan tersusun.", 4: "Sangat tepat dan sedia arkib/cetak." } },
+              { id: "c4", title: "Creativity & Timeline", descriptions: { 0: "Tiada kreativiti atau pematuhan masa.", 1: "Lewat dan kurang kreatif.", 2: "Sederhana; penghantaran asas.", 3: "Tepat masa dan kreatif.", 4: "Cemerlang, inovatif dan mendahului jadual." } }
+            ]
+          }
+        ]
+      }
+    ];
+
+    let state = {
+      pin: "1234",
+      adminUnlocked: false,
+      students: [
+        { id: "s1", name: "Nur Aisyah", matric: "25DCS24F1001", cls: "DCS4", company: "Kreatif Studio" },
+        { id: "s2", name: "Muhammad Hakim", matric: "25DCS24F1002", cls: "DCS4", company: "Pixel Lab" },
+        { id: "s3", name: "Farah Nabila", matric: "24DCS23F1010", cls: "DCS5", company: "Visual Works" },
+        { id: "s4", name: "Danish Irfan", matric: "24DCS23F1011", cls: "DCS5", company: "Motion Hub" }
+      ],
+      subjects: structuredClone(DEFAULT_SUBJECTS),
+      evaluations: {},
+      taskProofs: {},
+      stampDataUrl: ""
+    };
+
+    let db = null;
+    let cloudConnected = false;
+    let isIndustryOnlyMode = false;
+
+    function applyIndustryOnlyUI(locked) {
+      isIndustryOnlyMode = locked;
+      document.getElementById("btn-mode-admin")?.classList.toggle("hidden", locked);
+      document.getElementById("btn-mode-industry")?.classList.toggle("hidden", locked);
+      document.getElementById("cloud-btn")?.classList.toggle("hidden", locked);
+      if (locked) {
+        document.getElementById("view-admin")?.classList.add("hidden");
+        document.getElementById("view-industry")?.classList.remove("hidden");
+      }
+    }
+
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            ...state,
+            ...parsed,
+            subjects: parsed.subjects?.length ? parsed.subjects : structuredClone(DEFAULT_SUBJECTS),
+            evaluations: parsed.evaluations || {},
+            taskProofs: parsed.taskProofs || {}
+          };
+        }
+      } catch (e) { console.error(e); }
+    }
+
+    function saveLocal() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { console.error(e); }
+    }
+
+    async function persistState() {
+      saveLocal();
+      if (cloudConnected && db) {
+        try {
+          await setDoc(doc(db, "artifacts", APP_ID, "public", "data", "app_state", "state"), {
+            students: state.students,
+            subjects: state.subjects,
+            evaluations: state.evaluations,
+            taskProofs: state.taskProofs,
+            updatedAt: Date.now()
+          });
+        } catch (e) {
+          console.error(e);
+          toast("Gagal simpan ke awan, disimpan di peranti.", "error");
+        }
+      }
+    }
+
+    async function initCloud() {
+      let cfg = null;
+      try {
+        const saved = localStorage.getItem(FB_KEY);
+        if (saved) cfg = JSON.parse(saved);
+      } catch (_) {}
+      if (!cfg?.apiKey || !cfg?.projectId) {
+        cfg = DEFAULT_FIREBASE_CONFIG;
+      }
+      if (!cfg?.apiKey || !cfg?.projectId) {
+        setCloudUI(false);
+        return;
+      }
+      try {
+        const app = initializeApp(cfg);
+        const auth = getAuth(app);
+        await signInAnonymously(auth);
+        db = getFirestore(app);
+        cloudConnected = true;
+        setCloudUI(true);
+
+        onSnapshot(doc(db, "artifacts", APP_ID, "public", "data", "app_state", "state"), (snap) => {
+          if (snap.exists()) {
+            const d = snap.data();
+            if (d.students) state.students = d.students;
+            if (d.subjects?.length) state.subjects = d.subjects;
+            if (d.evaluations) state.evaluations = d.evaluations;
+            if (d.taskProofs) state.taskProofs = d.taskProofs;
+            saveLocal();
+            renderAll();
+          }
+        });
+      } catch (e) {
+        console.error(e);
+        cloudConnected = false;
+        setCloudUI(false);
+        toast("Sambungan Firebase gagal. Semak config & rules.", "error");
+      }
+    }
+
+    function setCloudUI(ok) {
+      const dot = document.getElementById("cloud-dot");
+      const label = document.getElementById("cloud-label");
+      dot.className = ok ? "w-2.5 h-2.5 rounded-full bg-emerald-500" : "w-2.5 h-2.5 rounded-full bg-amber-500";
+      label.textContent = ok ? "Awan Aktif (Firestore)" : "Mod Tempatan (Belum Sambung Awan)";
+    }
+
+    function toast(msg, type = "ok") {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = `no-print fixed bottom-5 right-5 z-50 max-w-sm rounded-xl px-4 py-3 text-sm font-medium text-white shadow-lg ${type === "error" ? "bg-rose-600" : "bg-slate-900"}`;
+      el.classList.remove("hidden");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.add("hidden"), 2800);
+    }
+
+    window.openCloudModal = () => {
+      document.getElementById("firebase-json").value = localStorage.getItem(FB_KEY) || "";
+      document.getElementById("cloud-modal").classList.remove("hidden");
+    };
+    window.closeCloudModal = () => document.getElementById("cloud-modal").classList.add("hidden");
+    window.saveFirebaseConfig = async () => {
+      try {
+        const parsed = JSON.parse(document.getElementById("firebase-json").value.trim());
+        localStorage.setItem(FB_KEY, JSON.stringify(parsed));
+        closeCloudModal();
+        toast("Menyambung ke Firebase...");
+        await initCloud();
+      } catch {
+        toast("Format JSON tidak sah.", "error");
+      }
+    };
+
+    window.switchMode = (mode) => {
+      if (isIndustryOnlyMode && mode === "admin") {
+        toast("Mod industri sahaja. Sila buka pautan utama untuk Admin.", "error");
+        return;
+      }
+      const isInd = mode === "industry";
+      document.getElementById("view-industry").classList.toggle("hidden", !isInd);
+      document.getElementById("view-admin").classList.toggle("hidden", isInd);
+      renderAll();
+    };
+
+    window.copyIndustryLink = () => {
+      const url = `${location.origin}${location.pathname}?mod=industri`;
+      const ta = document.createElement("textarea");
+      ta.value = url;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      toast("Link industri disalin!");
+    };
+
+    function semFromClass(cls) {
+      return String(cls || "").toUpperCase().includes("5") ? "SEM5" : "SEM4";
+    }
+
+    // Dapatkan senarai aras skala (lalai 4..1, tanpa 0) bagi sesuatu kriteria
+    function getScaleLevels(criterion) {
+      const descObj = criterion?.descriptions || {};
+      const keys = Object.keys(descObj)
+        .map(k => Number(k))
+        .filter(n => !Number.isNaN(n) && n >= 1)
+        .sort((a, b) => b - a);
+      return keys.length ? keys : [4, 3, 2, 1];
+    }
+
+    function calcTaskWeighted(task, scores) {
+      const levelsByCrit = task.criteria.map(c => getScaleLevels(c));
+      const maxCriteria = levelsByCrit.reduce((acc, lvls) => acc + (Math.max(...lvls) || 4), 0);
+      const sum = task.criteria.reduce((acc, c) => acc + (Number(scores?.[c.id]) || 0), 0);
+      const ratio = maxCriteria ? sum / maxCriteria : 0;
+      const weighted = ratio * task.weight;
+      const raw = Math.round(ratio * task.maxRaw * 100) / 100;
+      return { sum, maxCriteria, weighted, raw };
+    }
+
+    // Semak sama ada semua kriteria tugasan telah dipilih (tidak di-untick)
+    function isTaskComplete(task, ev) {
+      if (!ev?.updatedAt || !task?.criteria?.length) return false;
+      const scores = ev.scores || {};
+      return task.criteria.every(c => typeof scores[c.id] === "number" && !Number.isNaN(scores[c.id]));
+    }
+
+    window.onIndustryStudentChange = () => {
+      const stuId = document.getElementById("ind-student").value;
+      const stu = state.students.find(s => s.id === stuId);
+      const infoEl = document.getElementById("ind-student-info");
+      const subSel = document.getElementById("ind-subject");
+
+      if (!stu) {
+        infoEl.classList.add("hidden");
+        infoEl.innerHTML = "";
+        subSel.innerHTML = `<option value="">-- Tiada subjek --</option>`;
+        document.getElementById("ind-task").innerHTML = `<option value="">-- Pilih tugasan industri --</option>`;
+        renderIndustryTasks();
+        return;
+      }
+
+      infoEl.classList.remove("hidden");
+      infoEl.innerHTML = `
+        <span><strong>Nama:</strong> ${stu.name}</span>
+        <span><strong>Matrik:</strong> ${stu.matric}</span>
+        <span><strong>Kelas:</strong> ${stu.cls}</span>
+        <span><strong>Syarikat:</strong> ${stu.company || "-"}</span>
+      `;
+
+      const sem = semFromClass(stu.cls);
+      const subs = state.subjects.filter(s => s.semester === sem);
+      const prevSub = subSel.value;
+      subSel.innerHTML = subs.map(s => `<option value="${s.id}">${s.code} — ${s.name}</option>`).join("");
+      if (prevSub && subs.some(s => s.id === prevSub)) {
+        subSel.value = prevSub;
+      }
+
+      window.onIndustrySubjectChange();
+    };
+
+    window.onIndustrySubjectChange = () => {
+      const stuId = document.getElementById("ind-student").value;
+      const subId = document.getElementById("ind-subject").value;
+      const taskSel = document.getElementById("ind-task");
+      const sub = state.subjects.find(s => s.id === subId);
+
+      if (!sub || !stuId) {
+        taskSel.innerHTML = `<option value="">-- Pilih tugasan industri --</option>`;
+        renderIndustryTasks();
+        return;
+      }
+
+      const prevTask = taskSel.value;
+      const indTasks = sub.tasks.filter(t => t.evaluator === "industry");
+      taskSel.innerHTML =
+        `<option value="">-- Pilih tugasan industri --</option>` +
+        indTasks.map(t => {
+          const done = isTaskComplete(t, state.evaluations[`${stuId}__${t.id}`]);
+          return `<option value="${t.id}">${t.name} (${t.weight}%)${done ? " • Sudah Dihantar" : ""}</option>`;
+        }).join("");
+
+      if (prevTask && indTasks.some(t => t.id === prevTask)) {
+        taskSel.value = prevTask;
+      }
+
+      renderIndustryTasks();
+    };
+
+    function renderIndustryTaskStatus(stuId, sub, selectedTaskId) {
+      const wrap = document.getElementById("ind-task-status");
+      if (!sub || !stuId) { wrap.innerHTML = ""; return; }
+      const indTasks = sub.tasks.filter(t => t.evaluator === "industry");
+      wrap.innerHTML = indTasks.map(t => {
+        const ev = state.evaluations[`${stuId}__${t.id}`];
+        const done = isTaskComplete(t, ev);
+        const isSelected = t.id === selectedTaskId;
+        return `
+          <button type="button" onclick="selectIndustryTask('${t.id}')" class="text-left p-3.5 rounded-2xl border transition ${isSelected ? "bg-emerald-50 border-emerald-500 ring-2 ring-emerald-200" : "bg-white border-slate-200 hover:border-slate-300"}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-sm font-bold text-slate-900">${t.name}</span>
+              <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${done ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}">
+                ${done ? "Selesai" : "Belum"}
+              </span>
+            </div>
+            <div class="text-xs text-slate-500 mt-1">
+              ${ev?.updatedAt
+                ? `Markah: ${Number(ev.weighted || 0).toFixed(2)}% • ${done ? (ev.evaluatorName || "Industri") : "Tidak lengkap / di-untick"}`
+                : "Klik untuk pilih & isi tugasan ini"}
+            </div>
+          </button>
+        `;
+      }).join("");
+    }
+
+    window.selectIndustryTask = (taskId) => {
+      const sel = document.getElementById("ind-task");
+      sel.value = taskId;
+      renderIndustryTasks();
+    };
+
+    window.renderIndustryTasks = () => {
+      const stuId = document.getElementById("ind-student").value;
+      const subId = document.getElementById("ind-subject").value;
+      const taskId = document.getElementById("ind-task").value;
+      const sub = state.subjects.find(s => s.id === subId);
+      const wrap = document.getElementById("ind-tasks");
+      const bar = document.getElementById("ind-submit-bar");
+
+      renderIndustryTaskStatus(stuId, sub, taskId);
+
+      if (!sub || !stuId || !taskId) {
+        bar.classList.add("hidden");
+        wrap.innerHTML = `
+          <div class="bg-white p-6 rounded-2xl border border-dashed border-slate-300 text-center text-sm text-slate-500">
+            Sila pilih <strong>Tugasan Industri</strong> di atas (atau klik kad tugasan) untuk membuka borang pemarkahan, cop rasmi, dan tandatangan.
+          </div>
+        `;
+        return;
+      }
+
+      const indTasks = sub.tasks.filter(t => t.evaluator === "industry" && t.id === taskId);
+      bar.classList.remove("hidden");
+
+      wrap.innerHTML = indTasks.map(t => {
+        const key = `${stuId}__${t.id}`;
+        const prev = state.evaluations[key] || { scores: {}, comment: "" };
+        const proof = state.taskProofs[key] || { stampDataUrl: state.stampDataUrl || "", sigDataUrl: "" };
+        const calc = calcTaskWeighted(t, prev.scores);
+        return `
+          <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <h4 class="font-bold text-slate-900">${t.name}</h4>
+                <p class="text-xs text-slate-500">Wajaran: ${t.weight}% • Markah Mentah: ${t.maxRaw}</p>
+              </div>
+              <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">${calc.weighted.toFixed(2)}% (${calc.raw}/${t.maxRaw})</span>
+            </div>
+            <div class="space-y-2.5">
+              ${t.criteria.map((c, i) => {
+                const levels = getScaleLevels(c);
+                const maxLvl = levels[levels.length - 1] || 4;
+                const selectedScore = prev.scores?.[c.id];
+                const activeDesc = (typeof selectedScore === "number" && c.descriptions?.[selectedScore])
+                  ? c.descriptions[selectedScore]
+                  : "";
+                return `
+                <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 space-y-2">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs sm:text-sm font-semibold text-slate-800">${i + 1}. ${c.title}</span>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      ${levels.map(v => `
+                        <label class="cursor-pointer" title="${c.descriptions?.[v] || ''}">
+                          <input type="radio" name="ind_${t.id}_${c.id}" value="${v}" ${selectedScore === v ? "checked" : ""} class="sr-only peer" onpointerdown="markRadioWasChecked(this,'${stuId}','${t.id}','${c.id}',${v})" onclick="handleIndustryScoreClick(this,'${stuId}','${subId}','${t.id}','${c.id}',${v})">
+                          <span class="inline-flex w-8 h-8 items-center justify-center rounded-lg border border-slate-300 bg-white text-xs font-bold peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600">${v}</span>
+                        </label>
+                      `).join("")}
+                    </div>
+                  </div>
+                  ${activeDesc
+                    ? `<div class="text-xs text-emerald-900 bg-emerald-50 border border-emerald-200/80 rounded-lg px-3 py-1.5"><span class="font-bold">Tahap ${selectedScore}:</span> ${activeDesc}</div>`
+                    : `<div class="text-[11px] text-slate-500">Pilih skala ${levels[0]}–${levels[levels.length - 1]} untuk melihat deskripsi rubrik (atau hover pada nombor).</div>`}
+                  <details class="text-[11px] text-slate-600">
+                    <summary class="cursor-pointer font-semibold text-slate-700 hover:text-emerald-700">Lihat jadual deskripsi penuh (${levels[0]}–${levels[levels.length - 1]})</summary>
+                    <div class="mt-1.5 grid grid-cols-1 sm:grid-cols-${Math.min(levels.length, 5)} gap-1.5">
+                      ${levels.map(v => `
+                        <div class="rounded-lg border ${selectedScore === v ? "border-emerald-500 bg-emerald-50" : "border-slate-200 bg-white"} p-2">
+                          <div class="font-bold text-slate-800">Skor ${v}</div>
+                          <div class="text-[11px] text-slate-600 leading-snug">${c.descriptions?.[v] || "-"}</div>
+                        </div>
+                      `).join("")}
+                    </div>
+                  </details>
+                </div>
+              `;
+              }).join("")}
+            </div>
+            <textarea id="ind_comment_${t.id}" rows="2" placeholder="Ulasan mentor industri..." class="w-full rounded-xl border border-slate-300 p-2.5 text-sm">${prev.comment || ""}</textarea>
+
+            <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-bold uppercase tracking-wide text-slate-700">Pengesahan Tugasan — ${t.name}</span>
+                <span class="text-[11px] text-slate-500">${proof.signedAt ? "Disahkan: " + new Date(proof.signedAt).toLocaleString("ms-MY") : "Belum disahkan"}</span>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div class="bg-white border border-slate-200 rounded-xl p-3 space-y-2">
+                  <label class="block text-xs font-semibold text-slate-700">Cop Rasmi Syarikat (PNG/JPG)</label>
+                  <input type="file" accept="image/*" onchange="handleTaskStampUpload(event,'${stuId}','${t.id}')" class="text-xs text-slate-600 w-full" />
+                  <div class="h-20 rounded-lg border border-dashed border-slate-300 flex items-center justify-center bg-slate-50 overflow-hidden">
+                    ${proof.stampDataUrl
+                      ? `<img src="${proof.stampDataUrl}" alt="Cop ${t.name}" class="max-h-16 object-contain" />`
+                      : `<span class="text-xs text-slate-400">Pratonton cop tugasan</span>`}
+                  </div>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-xl p-3 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <label class="text-xs font-semibold text-slate-700">Tandatangan Digital</label>
+                    <button type="button" onclick="clearTaskSignature('${stuId}','${t.id}')" class="text-xs text-indigo-600 font-semibold hover:underline">Padam</button>
+                  </div>
+                  <canvas id="sig_${t.id}" width="400" height="84" class="w-full h-20 rounded-lg border border-slate-300 bg-slate-50 touch-none"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      indTasks.forEach(t => attachTaskSignatureCanvas(stuId, t.id));
+    };
+
+    function attachTaskSignatureCanvas(stuId, taskId) {
+      const canvas = document.getElementById(`sig_${taskId}`);
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const key = `${stuId}__${taskId}`;
+      const proof = state.taskProofs[key];
+      if (proof?.sigDataUrl) {
+        const img = new Image();
+        img.onload = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        img.src = proof.sigDataUrl;
+      }
+
+      let drawing = false;
+      const pos = (ev) => {
+        const rect = canvas.getBoundingClientRect();
+        const p = ev.touches?.[0] || ev;
+        return {
+          x: (p.clientX - rect.left) * (canvas.width / rect.width),
+          y: (p.clientY - rect.top) * (canvas.height / rect.height)
+        };
+      };
+
+      canvas.onpointerdown = (e) => {
+        drawing = true;
+        const pt = pos(e);
+        ctx.beginPath();
+        ctx.moveTo(pt.x, pt.y);
+      };
+      canvas.onpointermove = (e) => {
+        if (!drawing) return;
+        const pt = pos(e);
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineTo(pt.x, pt.y);
+        ctx.stroke();
+      };
+      canvas.onpointerup = () => {
+        if (!drawing) return;
+        drawing = false;
+        state.taskProofs[key] = {
+          ...(state.taskProofs[key] || {}),
+          sigDataUrl: canvas.toDataURL("image/png"),
+          signedAt: Date.now()
+        };
+        saveLocal();
+      };
+    }
+
+    window.handleTaskStampUpload = (e, stuId, taskId) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          // Kecilkan imej cop supaya dokumen Firestore kekal di bawah had 1MB
+          const maxDim = 320;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            const ratio = Math.min(maxDim / width, maxDim / height);
+            width = Math.round(width * ratio);
+            height = Math.round(height * ratio);
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+          const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.72);
+          const key = `${stuId}__${taskId}`;
+          state.taskProofs[key] = {
+            ...(state.taskProofs[key] || {}),
+            stampDataUrl: compressedDataUrl,
+            signedAt: Date.now()
+          };
+          saveLocal();
+          renderIndustryTasks();
+        };
+        img.src = r.result;
+      };
+      r.readAsDataURL(f);
+    };
+
+    window.clearTaskSignature = (stuId, taskId) => {
+      const key = `${stuId}__${taskId}`;
+      const canvas = document.getElementById(`sig_${taskId}`);
+      if (canvas) {
+        const ctx = canvas.getContext("2d");
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      if (state.taskProofs[key]) {
+        state.taskProofs[key] = {
+          ...state.taskProofs[key],
+          sigDataUrl: ""
+        };
+        saveLocal();
+      }
+    };
+
+    window.toggleIndustryScore = (el, stuId, taskId, critId, val) => {
+      const key = `${stuId}__${taskId}`;
+      const prev = state.evaluations[key];
+      const wasChecked = el.dataset.wasChecked === "1" || prev?.scores?.[critId] === val;
+
+      // Tandakan status semasa pada semua radio kriteria ini supaya klik kedua boleh nyahpilih
+      document.querySelectorAll(`input[name="ind_${taskId}_${critId}"]`).forEach(inp => {
+        inp.dataset.wasChecked = "0";
+      });
+
+      if (wasChecked) {
+        el.checked = false;
+        const scores = { ...(prev?.scores || {}) };
+        delete scores[critId];
+        state.evaluations[key] = {
+          ...(prev || {}),
+          evaluator: "industry",
+          studentId: stuId,
+          subjectId: document.getElementById("ind-subject").value,
+          taskId,
+          scores,
+          evaluatorName: document.getElementById("ind-evaluator").value || "Industri"
+        };
+        saveLocal();
+        renderIndustryTasks();
+        return;
+      }
+
+      el.dataset.wasChecked = "1";
+    };
+
+    // Simpan sama ada radio ini sudah aktif sebelum diklik (supaya klik semula boleh untick)
+    window.markRadioWasChecked = (el, stuId, taskId, critId, val) => {
+      const prevVal = state.evaluations[`${stuId}__${taskId}`]?.scores?.[critId];
+      el.dataset.wasChecked = (el.checked || prevVal === val) ? "1" : "0";
+    };
+
+    // Kendali klik radio 0-4: pilih atau untick, kemas kini markah & status Selesai/Belum secara langsung
+    window.handleIndustryScoreClick = async (el, stuId, subId, taskId, critId, val) => {
+      const sub = state.subjects.find(s => s.id === subId);
+      const task = sub?.tasks.find(t => t.id === taskId);
+      if (!task) return;
+
+      const key = `${stuId}__${taskId}`;
+      const prev = state.evaluations[key] || { scores: {} };
+      const scores = { ...(prev.scores || {}) };
+      const wasChecked = el.dataset.wasChecked === "1" || scores[critId] === val;
+
+      if (wasChecked) {
+        delete scores[critId];
+      } else {
+        scores[critId] = val;
+      }
+
+      const calc = calcTaskWeighted(task, scores);
+      const allComplete = task.criteria.every(c => typeof scores[c.id] === "number" && !Number.isNaN(scores[c.id]));
+
+      state.evaluations[key] = {
+        ...prev,
+        evaluator: "industry",
+        studentId: stuId,
+        subjectId: subId,
+        taskId,
+        evaluatorName: document.getElementById("ind-evaluator").value.trim() || prev.evaluatorName || "Mentor Industri",
+        comment: document.getElementById(`ind_comment_${taskId}`)?.value ?? (prev.comment || ""),
+        scores,
+        weighted: calc.weighted,
+        raw: calc.raw,
+        // Kekalkan rekod jika pernah dihantar, tetapi isTaskComplete akan tukar kepada "Belum" jika ada kriteria di-untick
+        updatedAt: prev.updatedAt || (allComplete ? Date.now() : null)
+      };
+
+      await persistState();
+      renderIndustryTasks();
+    };
+
+    window.previewIndustryScore = (stuId, taskId) => {
+      const subId = document.getElementById("ind-subject").value;
+      const sub = state.subjects.find(s => s.id === subId);
+      const task = sub?.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      const scores = {};
+      task.criteria.forEach(c => {
+        const el = document.querySelector(`input[name="ind_${taskId}_${c.id}"]:checked`);
+        if (el) scores[c.id] = Number(el.value);
+      });
+      const key = `${stuId}__${taskId}`;
+      state.evaluations[key] = {
+        ...(state.evaluations[key] || {}),
+        evaluator: "industry",
+        studentId: stuId,
+        subjectId: subId,
+        taskId,
+        scores,
+        evaluatorName: document.getElementById("ind-evaluator").value || "Industri"
+      };
+      renderIndustryTasks();
+    };
+
+    window.submitIndustryEvaluation = async () => {
+      const stuId = document.getElementById("ind-student").value;
+      const subId = document.getElementById("ind-subject").value;
+      const taskId = document.getElementById("ind-task").value;
+      const sub = state.subjects.find(s => s.id === subId);
+      const stu = state.students.find(s => s.id === stuId);
+      const evaluatorName = document.getElementById("ind-evaluator").value.trim() || "Mentor Industri";
+      if (!sub || !stuId || !taskId) {
+        toast("Sila pilih tugasan industri terlebih dahulu.", "error");
+        return;
+      }
+
+      const targetTasks = sub.tasks.filter(t => t.evaluator === "industry" && t.id === taskId);
+      targetTasks.forEach(t => {
+        const scores = {};
+        t.criteria.forEach(c => {
+          const el = document.querySelector(`input[name="ind_${t.id}_${c.id}"]:checked`);
+          scores[c.id] = el ? Number(el.value) : 0;
+        });
+        const calc = calcTaskWeighted(t, scores);
+        const key = `${stuId}__${t.id}`;
+        const canvas = document.getElementById(`sig_${t.id}`);
+        const sigDataUrl = canvas ? canvas.toDataURL("image/png") : (state.taskProofs[key]?.sigDataUrl || "");
+        const proof = {
+          ...(state.taskProofs[key] || {}),
+          sigDataUrl,
+          signedAt: Date.now()
+        };
+        state.taskProofs[key] = proof;
+
+        state.evaluations[key] = {
+          evaluator: "industry",
+          studentId: stuId,
+          subjectId: subId,
+          taskId: t.id,
+          evaluatorName,
+          comment: document.getElementById(`ind_comment_${t.id}`)?.value || "",
+          scores,
+          weighted: calc.weighted,
+          raw: calc.raw,
+          stampDataUrl: proof.stampDataUrl || "",
+          sigDataUrl: proof.sigDataUrl || "",
+          signedAt: proof.signedAt,
+          updatedAt: Date.now()
+        };
+      });
+
+      await persistState();
+
+      // Kembali ke menu pilihan tugasan (kekalkan pelajar & subjek, kosongkan pilihan tugasan)
+      document.getElementById("ind-task").value = "";
+      onIndustrySubjectChange();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      toast(`Markah ${targetTasks[0]?.name || "tugasan"} (${stu?.name || ""}) berjaya dikemaskini & dihantar!`);
+    };
+
+    // Jana lembaran cetak rasmi dengan cop, tandatangan mentor & rubrik penuh
+    function buildRubricPrintSheet({ roleLabel, stu, sub, task, evaluatorName, scores, comment, proof, weighted, raw, signedAt }) {
+      const dateStr = signedAt
+        ? new Date(signedAt).toLocaleString("ms-MY")
+        : new Date().toLocaleString("ms-MY");
+
+      const rowsHtml = task.criteria.map((c, idx) => {
+        const levels = getScaleLevels(c);
+        const maxLvl = levels[levels.length - 1] || 4;
+        const val = typeof scores?.[c.id] === "number" ? scores[c.id] : "-";
+        const desc = typeof val === "number" ? (c.descriptions?.[val] || "-") : "Belum dipilih";
+        return `
+          <tr>
+            <td style="border:1px solid #cbd5e1;padding:7px 8px;font-weight:600;vertical-align:top;">${idx + 1}. ${c.title}</td>
+            <td style="border:1px solid #cbd5e1;padding:7px 8px;text-align:center;font-weight:700;vertical-align:top;">${val} / ${maxLvl}</td>
+            <td style="border:1px solid #cbd5e1;padding:7px 8px;font-size:11px;line-height:1.4;vertical-align:top;">${desc}</td>
+          </tr>
+        `;
+      }).join("");
+
+      const stampBox = proof?.stampDataUrl
+        ? `<img src="${proof.stampDataUrl}" alt="Cop Rasmi" style="max-height:76px;max-width:170px;object-fit:contain;" />`
+        : `<div style="font-size:11px;color:#64748b;">(Ruang Cop Rasmi Syarikat)</div>`;
+
+      const sigBox = proof?.sigDataUrl
+        ? `<img src="${proof.sigDataUrl}" alt="Tandatangan" style="max-height:76px;max-width:190px;object-fit:contain;" />`
+        : `<div style="font-size:11px;color:#64748b;">(Ruang Tandatangan Digital)</div>`;
+
+      return `
+        <div style="font-family:Inter,Arial,sans-serif;color:#0f172a;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #0f172a;padding-bottom:10px;margin-bottom:12px;">
+            <div>
+              <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#475569;">Politeknik Tuanku Syed Sirajuddin • e-Nilai Seni Digital</div>
+              <h1 style="font-size:18px;font-weight:800;margin:2px 0 0;">Borang Rubrik &amp; Pengesahan Penilaian (${roleLabel})</h1>
+            </div>
+            <div style="text-align:right;font-size:11px;color:#475569;">
+              <div><strong>Tarikh Cetak:</strong> ${dateStr}</div>
+              <div><strong>Subjek:</strong> ${sub.code} — ${sub.name}</div>
+            </div>
+          </div>
+
+          <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:12px;">
+            <tr>
+              <td style="border:1px solid #cbd5e1;padding:6px 8px;background:#f8fafc;width:18%;"><strong>Nama Pelajar</strong></td>
+              <td style="border:1px solid #cbd5e1;padding:6px 8px;width:32%;">${stu?.name || "-"}</td>
+              <td style="border:1px solid #cbd5e1;padding:6px 8px;background:#f8fafc;width:18%;"><strong>No. Matrik</strong></td>
+              <td style="border:1px solid #cbd5e1;padding:6px 8px;width:32%;">${stu?.matric || "-"}</td>
+            </tr>
+            <tr>
+              <td style="border:1px solid #cbd5e1;padding:6px 8px;background:#f8fafc;"><strong>Kelas / Sem</strong></td>
+              <td style="border:1px solid #cbd5e1;padding:6px 8px;">${stu?.cls || "-"}</td>
+              <td style="border:1px solid #cbd5e1;padding:6px 8px;background:#f8fafc;"><strong>Syarikat</strong></td>
+              <td style="border:1px solid #cbd5e1;padding:6px 8px;">${stu?.company || "-"}</td>
+            </tr>
+            <tr>
+              <td style="border:1px solid #cbd5e1;padding:6px 8px;background:#f8fafc;"><strong>Tugasan</strong></td>
+              <td style="border:1px solid #cbd5e1;padding:6px 8px;">${task.name} (${task.weight}%)</td>
+              <td style="border:1px solid #cbd5e1;padding:6px 8px;background:#f8fafc;"><strong>Skor Wajaran</strong></td>
+              <td style="border:1px solid #cbd5e1;padding:6px 8px;font-weight:700;">${Number(weighted || 0).toFixed(2)}% (${Number(raw || 0)}/${task.maxRaw})</td>
+            </tr>
+          </table>
+
+          <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:12px;">
+            <thead>
+              <tr style="background:#f1f5f9;">
+                <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:left;width:28%;">Kriteria Rubrik</th>
+                <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:center;width:12%;">Skor</th>
+                <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:left;">Deskripsi Tahap Dipilih</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+
+          <div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;font-size:12px;margin-bottom:14px;background:#f8fafc;">
+            <strong>Ulasan Penilai:</strong> ${comment || "-"}
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+            <div style="border:1px solid #94a3b8;border-radius:8px;padding:10px;min-height:118px;display:flex;flex-direction:column;justify-content:space-between;">
+              <div style="font-size:11px;font-weight:700;color:#334155;">COP RASMI SYARIKAT</div>
+              <div style="display:flex;align-items:center;justify-content:center;flex:1;">${stampBox}</div>
+              <div style="font-size:11px;color:#475569;border-top:1px dashed #cbd5e1;padding-top:4px;">Syarikat: ${stu?.company || "-"}</div>
+            </div>
+            <div style="border:1px solid #94a3b8;border-radius:8px;padding:10px;min-height:118px;display:flex;flex-direction:column;justify-content:space-between;">
+              <div style="font-size:11px;font-weight:700;color:#334155;">TANDATANGAN &amp; PENGESAHAN MENTOR / PENILAI</div>
+              <div style="display:flex;align-items:center;justify-content:center;flex:1;">${sigBox}</div>
+              <div style="font-size:11px;color:#475569;border-top:1px dashed #cbd5e1;padding-top:4px;">Nama: ${evaluatorName || "-"}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    window.printIndustrySheet = () => {
+      const stuId = document.getElementById("ind-student").value;
+      const subId = document.getElementById("ind-subject").value;
+      const taskId = document.getElementById("ind-task").value;
+      const stu = state.students.find(s => s.id === stuId);
+      const sub = state.subjects.find(s => s.id === subId);
+      const task = sub?.tasks.find(t => t.id === taskId);
+      if (!stu || !sub || !task) {
+        toast("Sila pilih pelajar, subjek dan tugasan industri dahulu.", "error");
+        return;
+      }
+      const key = `${stuId}__${taskId}`;
+      const ev = state.evaluations[key] || {};
+      const proof = state.taskProofs[key] || { stampDataUrl: ev.stampDataUrl || "", sigDataUrl: ev.sigDataUrl || "" };
+      const scores = {};
+      task.criteria.forEach(c => {
+        const el = document.querySelector(`input[name="ind_${task.id}_${c.id}"]:checked`);
+        if (el) scores[c.id] = Number(el.value);
+        else if (typeof ev.scores?.[c.id] === "number") scores[c.id] = ev.scores[c.id];
+      });
+      const calc = calcTaskWeighted(task, scores);
+      const canvas = document.getElementById(`sig_${task.id}`);
+      const liveSig = canvas ? canvas.toDataURL("image/png") : "";
+
+      document.getElementById("print-sheet").innerHTML = buildRubricPrintSheet({
+        roleLabel: "Industri",
+        stu,
+        sub,
+        task,
+        evaluatorName: document.getElementById("ind-evaluator").value.trim() || ev.evaluatorName || "Mentor Industri",
+        scores,
+        comment: document.getElementById(`ind_comment_${task.id}`)?.value ?? ev.comment ?? "",
+        proof: {
+          stampDataUrl: proof.stampDataUrl || ev.stampDataUrl || "",
+          sigDataUrl: liveSig || proof.sigDataUrl || ev.sigDataUrl || ""
+        },
+        weighted: calc.weighted,
+        raw: calc.raw,
+        signedAt: proof.signedAt || ev.signedAt || Date.now()
+      });
+      window.print();
+    };
+
+    window.printLecturerSheet = () => {
+      const stuId = document.getElementById("lec-student").value;
+      const subId = document.getElementById("lec-subject").value;
+      const taskId = document.getElementById("lec-task").value;
+      const stu = state.students.find(s => s.id === stuId);
+      const sub = state.subjects.find(s => s.id === subId);
+      const task = sub?.tasks.find(t => t.id === taskId);
+      if (!stu || !sub || !task) {
+        toast("Sila pilih pelajar, subjek dan tugasan institusi dahulu.", "error");
+        return;
+      }
+      const key = `${stuId}__${taskId}`;
+      const ev = state.evaluations[key] || {};
+      const scores = {};
+      task.criteria.forEach(c => {
+        const el = document.querySelector(`input[name="lec_${task.id}_${c.id}"]:checked`);
+        if (el) scores[c.id] = Number(el.value);
+        else if (typeof ev.scores?.[c.id] === "number") scores[c.id] = ev.scores[c.id];
+      });
+      const calc = calcTaskWeighted(task, scores);
+
+      document.getElementById("print-sheet").innerHTML = buildRubricPrintSheet({
+        roleLabel: "Institusi / Pensyarah",
+        stu,
+        sub,
+        task,
+        evaluatorName: document.getElementById("lec-reviewer").value.trim() || ev.evaluatorName || "Pensyarah PTSS",
+        scores,
+        comment: document.getElementById(`lec_comment_${task.id}`)?.value ?? ev.comment ?? "",
+        proof: { stampDataUrl: ev.stampDataUrl || "", sigDataUrl: ev.sigDataUrl || "" },
+        weighted: calc.weighted,
+        raw: calc.raw,
+        signedAt: ev.signedAt || Date.now()
+      });
+      window.print();
+    };
+
+    // Admin
+    window.unlockAdmin = () => {
+      if (document.getElementById("admin-pin-input").value === state.pin) {
+        state.adminUnlocked = true;
+        document.getElementById("admin-lock").classList.add("hidden");
+        document.getElementById("admin-panel").classList.remove("hidden");
+        refreshAdminViews();
+      } else {
+        toast("PIN salah.", "error");
+      }
+    };
+    window.lockAdmin = () => {
+      state.adminUnlocked = false;
+      document.getElementById("admin-panel").classList.add("hidden");
+      document.getElementById("admin-lock").classList.remove("hidden");
+    };
+    window.switchAdminTab = (tab) => {
+      document.querySelectorAll(".admin-section").forEach(s => s.classList.add("hidden"));
+      document.getElementById(`tab-${tab}`).classList.remove("hidden");
+      document.querySelectorAll(".admin-tab").forEach(b => {
+        const active = b.dataset.tab === tab;
+        b.className = `admin-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold ${active ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-700"}`;
+      });
+      refreshAdminViews();
+    };
+
+    window.addStudent = async () => {
+      const name = document.getElementById("stu-name").value.trim();
+      const matric = document.getElementById("stu-matric").value.trim();
+      const cls = document.getElementById("stu-class").value;
+      const company = document.getElementById("stu-company").value.trim();
+      if (!name || !matric) { toast("Isi nama & no. matrik.", "error"); return; }
+      state.students.push({ id: "s_" + Date.now(), name, matric, cls, company });
+      document.getElementById("stu-name").value = "";
+      document.getElementById("stu-matric").value = "";
+      document.getElementById("stu-company").value = "";
+      await persistState();
+      renderAll();
+      toast("Pelajar ditambah.");
+    };
+
+    window.deleteStudent = async (id) => {
+      state.students = state.students.filter(s => s.id !== id);
+      await persistState();
+      renderAll();
+    };
+
+    function refreshAdminViews() {
+      const semFilter = document.getElementById("admin-sem-filter").value;
+      const filteredStudents = semFilter === "ALL" ? state.students : state.students.filter(s => semFromClass(s.cls) === semFilter);
+
+      document.getElementById("students-tbody").innerHTML = filteredStudents.map(s => `
+        <tr>
+          <td class="py-2.5 px-3 font-medium">${s.name}</td>
+          <td class="py-2.5 px-3 font-mono text-xs">${s.matric}</td>
+          <td class="py-2.5 px-3">${s.cls}</td>
+          <td class="py-2.5 px-3">${s.company || "-"}</td>
+          <td class="py-2.5 px-3 text-right"><button onclick="deleteStudent('${s.id}')" class="text-rose-600 text-xs font-semibold hover:underline">Buang</button></td>
+        </tr>
+      `).join("");
+
+      const lecStu = document.getElementById("lec-student");
+      const prevStu = lecStu.value;
+      lecStu.innerHTML = filteredStudents.map(s => `<option value="${s.id}">${s.name} (${s.cls})</option>`).join("");
+      if (prevStu && filteredStudents.some(s => s.id === prevStu)) lecStu.value = prevStu;
+      onLecturerStudentChange();
+
+      const rubSel = document.getElementById("rubric-subject");
+      const subs = semFilter === "ALL" ? state.subjects : state.subjects.filter(s => s.semester === semFilter);
+      rubSel.innerHTML = subs.map(s => `<option value="${s.id}">${s.code} — ${s.name}</option>`).join("");
+      renderRubricEditor();
+
+      renderReport(filteredStudents);
+    }
+
+    window.onLecturerStudentChange = () => {
+      const stu = state.students.find(s => s.id === document.getElementById("lec-student").value);
+      const subSel = document.getElementById("lec-subject");
+      if (!stu) {
+        subSel.innerHTML = "";
+        document.getElementById("lec-task").innerHTML = `<option value="">-- Pilih tugasan institusi --</option>`;
+        renderLecturerTasks();
+        return;
+      }
+      const sem = semFromClass(stu.cls);
+      const subs = state.subjects.filter(s => s.semester === sem);
+      const prevSub = subSel.value;
+      subSel.innerHTML = subs.map(s => `<option value="${s.id}">${s.code} — ${s.name}</option>`).join("");
+      if (prevSub && subs.some(s => s.id === prevSub)) subSel.value = prevSub;
+      onLecturerSubjectChange();
+    };
+
+    window.onLecturerSubjectChange = () => {
+      const stuId = document.getElementById("lec-student").value;
+      const subId = document.getElementById("lec-subject").value;
+      const taskSel = document.getElementById("lec-task");
+      const sub = state.subjects.find(s => s.id === subId);
+
+      if (!sub || !stuId) {
+        taskSel.innerHTML = `<option value="">-- Pilih tugasan institusi --</option>`;
+        renderLecturerTasks();
+        return;
+      }
+
+      const prevTask = taskSel.value;
+      const insTasks = sub.tasks.filter(t => t.evaluator === "institution");
+      taskSel.innerHTML =
+        `<option value="">-- Pilih tugasan institusi --</option>` +
+        insTasks.map(t => {
+          const done = isTaskComplete(t, state.evaluations[`${stuId}__${t.id}`]);
+          return `<option value="${t.id}">${t.name} (${t.weight}%)${done ? " • Sudah Disimpan" : ""}</option>`;
+        }).join("");
+      if (prevTask && insTasks.some(t => t.id === prevTask)) taskSel.value = prevTask;
+      renderLecturerTasks();
+    };
+
+    window.selectLecturerTask = (taskId) => {
+      document.getElementById("lec-task").value = taskId;
+      renderLecturerTasks();
+    };
+
+    // Kendali klik radio 0-4 pensyarah: pilih atau untick, kemas kini markah & status Selesai/Belum
+    window.handleLecturerScoreClick = async (el, stuId, subId, taskId, critId, val) => {
+      const sub = state.subjects.find(s => s.id === subId);
+      const task = sub?.tasks.find(t => t.id === taskId);
+      if (!task) return;
+
+      const key = `${stuId}__${taskId}`;
+      const prev = state.evaluations[key] || { scores: {} };
+      const scores = { ...(prev.scores || {}) };
+      const wasChecked = el.dataset.wasChecked === "1" || scores[critId] === val;
+
+      if (wasChecked) delete scores[critId];
+      else scores[critId] = val;
+
+      const calc = calcTaskWeighted(task, scores);
+      const allComplete = task.criteria.every(c => typeof scores[c.id] === "number" && !Number.isNaN(scores[c.id]));
+
+      state.evaluations[key] = {
+        ...prev,
+        evaluator: "institution",
+        studentId: stuId,
+        subjectId: subId,
+        taskId,
+        evaluatorName: document.getElementById("lec-reviewer").value.trim() || prev.evaluatorName || "Pensyarah PTSS",
+        comment: document.getElementById(`lec_comment_${taskId}`)?.value ?? (prev.comment || ""),
+        scores,
+        weighted: calc.weighted,
+        raw: calc.raw,
+        updatedAt: prev.updatedAt || (allComplete ? Date.now() : null)
+      };
+
+      await persistState();
+      renderLecturerTasks();
+    };
+
+    window.renderLecturerTasks = () => {
+      const stuId = document.getElementById("lec-student").value;
+      const subId = document.getElementById("lec-subject").value;
+      const taskId = document.getElementById("lec-task").value;
+      const sub = state.subjects.find(s => s.id === subId);
+      const summaryWrap = document.getElementById("lec-industry-summary");
+      const statusWrap = document.getElementById("lec-task-status");
+      const wrap = document.getElementById("lec-tasks");
+      const bar = document.getElementById("lec-submit-bar");
+
+      if (!sub || !stuId) {
+        if (summaryWrap) summaryWrap.innerHTML = "";
+        if (statusWrap) statusWrap.innerHTML = "";
+        if (bar) bar.classList.add("hidden");
+        wrap.innerHTML = "";
+        return;
+      }
+
+      const indTasks = sub.tasks.filter(t => t.evaluator === "industry");
+      const indSummaryHtml = indTasks.map(t => {
+        const key = `${stuId}__${t.id}`;
+        const prev = state.evaluations[key] || { scores: {}, comment: "" };
+        const calc = calcTaskWeighted(t, prev.scores);
+        const done = isTaskComplete(t, prev);
+        return `
+          <div class="bg-white p-4 rounded-2xl border border-emerald-200 shadow-sm space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-xs font-bold uppercase text-emerald-700">Semakan Industri</span>
+                <h4 class="font-bold text-slate-900">${t.name}</h4>
+                <p class="text-xs text-slate-500">Penilai: ${prev.evaluatorName || "-"} • Status: ${done ? "Selesai" : "Belum"}</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">${Number(prev.weighted ?? calc.weighted).toFixed(2)}%</span>
+                <button type="button" onclick="printAdminIndustrySheet('${stuId}','${sub.id}','${t.id}')" class="px-2.5 py-1 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold">
+                  Cetak PDF
+                </button>
+              </div>
+            </div>
+            ${prev.comment ? `<p class="text-xs text-slate-600 bg-slate-50 rounded-lg p-2.5">${prev.comment}</p>` : ""}
+            <div class="flex flex-wrap gap-3 pt-1">
+              ${prev.stampDataUrl ? `<img src="${prev.stampDataUrl}" alt="Cop ${t.name}" class="h-14 rounded border border-slate-200 bg-white p-1 object-contain" />` : ""}
+              ${prev.sigDataUrl ? `<img src="${prev.sigDataUrl}" alt="Tandatangan ${t.name}" class="h-14 rounded border border-slate-200 bg-white p-1 object-contain" />` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      if (summaryWrap) {
+        summaryWrap.innerHTML = indSummaryHtml ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">${indSummaryHtml}</div>` : "";
+      }
+
+      const insTasks = sub.tasks.filter(t => t.evaluator === "institution");
+      if (statusWrap) {
+        statusWrap.innerHTML = insTasks.map(t => {
+          const ev = state.evaluations[`${stuId}__${t.id}`];
+          const done = isTaskComplete(t, ev);
+          const isSelected = t.id === taskId;
+          return `
+            <button type="button" onclick="selectLecturerTask('${t.id}')" class="text-left p-3.5 rounded-2xl border transition ${isSelected ? "bg-indigo-50 border-indigo-500 ring-2 ring-indigo-200" : "bg-white border-slate-200 hover:border-slate-300"}">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-sm font-bold text-slate-900">${t.name}</span>
+                <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${done ? "bg-indigo-100 text-indigo-800" : "bg-amber-100 text-amber-800"}">
+                  ${done ? "Selesai" : "Belum"}
+                </span>
+              </div>
+              <div class="text-xs text-slate-500 mt-1">
+                ${ev?.updatedAt
+                  ? `Markah: ${Number(ev.weighted || 0).toFixed(2)}% • ${done ? (ev.evaluatorName || "Pensyarah") : "Tidak lengkap / di-untick"}`
+                  : "Klik untuk pilih & isi tugasan ini"}
+              </div>
+            </button>
+          `;
+        }).join("");
+      }
+
+      const selectedTask = insTasks.find(t => t.id === taskId);
+      if (!selectedTask) {
+        if (bar) bar.classList.add("hidden");
+        wrap.innerHTML = `
+          <div class="bg-white p-6 rounded-2xl border border-dashed border-slate-300 text-center text-sm text-slate-500">
+            Sila pilih <strong>Tugasan Institusi</strong> di atas (atau klik kad tugasan) untuk membuka borang pemarkahan pensyarah.
+          </div>
+        `;
+        return;
+      }
+
+      if (bar) bar.classList.remove("hidden");
+      const key = `${stuId}__${selectedTask.id}`;
+      const prev = state.evaluations[key] || { scores: {}, comment: "" };
+      const calc = calcTaskWeighted(selectedTask, prev.scores);
+
+      wrap.innerHTML = `
+        <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <h4 class="font-bold text-slate-900">${selectedTask.name}</h4>
+              <p class="text-xs text-slate-500">Wajaran: ${selectedTask.weight}% • Markah Mentah: ${selectedTask.maxRaw}</p>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold">${calc.weighted.toFixed(2)}% (${calc.raw}/${selectedTask.maxRaw})</span>
+          </div>
+          <div class="space-y-2.5">
+            ${selectedTask.criteria.map((c, i) => {
+              const levels = getScaleLevels(c);
+              const maxLvl = levels[levels.length - 1] || 4;
+              const selectedScore = prev.scores?.[c.id];
+              const activeDesc = (typeof selectedScore === "number" && c.descriptions?.[selectedScore])
+                ? c.descriptions[selectedScore]
+                : "";
+              return `
+                <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 space-y-2">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs sm:text-sm font-semibold text-slate-800">${i + 1}. ${c.title}</span>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      ${levels.map(v => `
+                        <label class="cursor-pointer" title="${c.descriptions?.[v] || ''}">
+                          <input type="radio" name="lec_${selectedTask.id}_${c.id}" value="${v}" ${selectedScore === v ? "checked" : ""} class="sr-only peer" onpointerdown="markRadioWasChecked(this,'${stuId}','${selectedTask.id}','${c.id}',${v})" onclick="handleLecturerScoreClick(this,'${stuId}','${subId}','${selectedTask.id}','${c.id}',${v})">
+                          <span class="inline-flex w-8 h-8 items-center justify-center rounded-lg border border-slate-300 bg-white text-xs font-bold peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600">${v}</span>
+                        </label>
+                      `).join("")}
+                    </div>
+                  </div>
+                  ${activeDesc
+                    ? `<div class="text-xs text-indigo-900 bg-indigo-50 border border-indigo-200/80 rounded-lg px-3 py-1.5"><span class="font-bold">Tahap ${selectedScore}:</span> ${activeDesc}</div>`
+                    : `<div class="text-[11px] text-slate-500">Pilih skala ${levels[0]}–${levels[levels.length - 1]} untuk melihat deskripsi rubrik (atau hover pada nombor).</div>`}
+                  <details class="text-[11px] text-slate-600">
+                    <summary class="cursor-pointer font-semibold text-slate-700 hover:text-indigo-700">Lihat jadual deskripsi penuh (${levels[0]}–${levels[levels.length - 1]})</summary>
+                    <div class="mt-1.5 grid grid-cols-1 sm:grid-cols-${Math.min(levels.length, 5)} gap-1.5">
+                      ${levels.map(v => `
+                        <div class="rounded-lg border ${selectedScore === v ? "border-indigo-500 bg-indigo-50" : "border-slate-200 bg-white"} p-2">
+                          <div class="font-bold text-slate-800">Skor ${v}</div>
+                          <div class="text-[11px] text-slate-600 leading-snug">${c.descriptions?.[v] || "-"}</div>
+                        </div>
+                      `).join("")}
+                    </div>
+                  </details>
+                </div>
+              `;
+            }).join("")}
+          </div>
+          <textarea id="lec_comment_${selectedTask.id}" rows="2" placeholder="Ulasan pensyarah..." class="w-full rounded-xl border border-slate-300 p-2.5 text-sm">${prev.comment || ""}</textarea>
+        </div>
+      `;
+    };
+
+    window.printLecturerSheet = () => {
+      const stuId = document.getElementById("lec-student").value;
+      const subId = document.getElementById("lec-subject").value;
+      const taskId = document.getElementById("lec-task").value;
+      const stu = state.students.find(s => s.id === stuId);
+      const sub = state.subjects.find(s => s.id === subId);
+      const task = sub?.tasks.find(t => t.id === taskId);
+      if (!stu || !sub || !task) {
+        toast("Sila pilih pelajar, subjek dan tugasan institusi dahulu.", "error");
+        return;
+      }
+      const key = `${stuId}__${taskId}`;
+      const ev = state.evaluations[key] || {};
+      const scores = {};
+      task.criteria.forEach(c => {
+        const el = document.querySelector(`input[name="lec_${task.id}_${c.id}"]:checked`);
+        if (el) scores[c.id] = Number(el.value);
+        else if (typeof ev.scores?.[c.id] === "number") scores[c.id] = ev.scores[c.id];
+      });
+      const calc = calcTaskWeighted(task, scores);
+
+      document.getElementById("print-sheet").innerHTML = buildRubricPrintSheet({
+        roleLabel: "Institusi / Pensyarah",
+        stu,
+        sub,
+        task,
+        evaluatorName: document.getElementById("lec-reviewer").value.trim() || ev.evaluatorName || "Pensyarah PTSS",
+        scores,
+        comment: document.getElementById(`lec_comment_${task.id}`)?.value ?? ev.comment ?? "",
+        proof: { stampDataUrl: ev.stampDataUrl || "", sigDataUrl: ev.sigDataUrl || "" },
+        weighted: calc.weighted,
+        raw: calc.raw,
+        signedAt: ev.signedAt || Date.now()
+      });
+      window.print();
+    };
+
+    // Cetak lembaran penilaian industri terus dari panel Admin / Pensyarah
+    window.printAdminIndustrySheet = (stuId, subId, taskId) => {
+      const stu = state.students.find(s => s.id === stuId);
+      const sub = state.subjects.find(s => s.id === subId);
+      const task = sub?.tasks.find(t => t.id === taskId);
+      if (!stu || !sub || !task) {
+        toast("Rekod tugasan industri tidak dijumpai.", "error");
+        return;
+      }
+      const key = `${stuId}__${taskId}`;
+      const ev = state.evaluations[key] || {};
+      const proof = state.taskProofs[key] || {};
+      const scores = ev.scores || {};
+      const calc = calcTaskWeighted(task, scores);
+
+      document.getElementById("print-sheet").innerHTML = buildRubricPrintSheet({
+        roleLabel: "Industri (Semakan Admin)",
+        stu,
+        sub,
+        task,
+        evaluatorName: ev.evaluatorName || "Mentor Industri",
+        scores,
+        comment: ev.comment || "",
+        proof: {
+          stampDataUrl: ev.stampDataUrl || proof.stampDataUrl || "",
+          sigDataUrl: ev.sigDataUrl || proof.sigDataUrl || ""
+        },
+        weighted: typeof ev.weighted === "number" ? ev.weighted : calc.weighted,
+        raw: typeof ev.raw === "number" ? ev.raw : calc.raw,
+        signedAt: ev.signedAt || proof.signedAt || ev.updatedAt || Date.now()
+      });
+      window.print();
+    };
+
+    window.submitLecturerEvaluation = async () => {
+      const stuId = document.getElementById("lec-student").value;
+      const subId = document.getElementById("lec-subject").value;
+      const taskId = document.getElementById("lec-task").value;
+      const sub = state.subjects.find(s => s.id === subId);
+      const task = sub?.tasks.find(t => t.id === taskId && t.evaluator === "institution");
+      if (!sub || !stuId || !task) {
+        toast("Sila pilih tugasan institusi terlebih dahulu.", "error");
+        return;
+      }
+
+      const scores = {};
+      task.criteria.forEach(c => {
+        const el = document.querySelector(`input[name="lec_${task.id}_${c.id}"]:checked`);
+        scores[c.id] = el ? Number(el.value) : 0;
+      });
+      const calc = calcTaskWeighted(task, scores);
+      state.evaluations[`${stuId}__${task.id}`] = {
+        evaluator: "institution",
+        studentId: stuId,
+        subjectId: subId,
+        taskId: task.id,
+        evaluatorName: document.getElementById("lec-reviewer").value.trim() || "Pensyarah PTSS",
+        comment: document.getElementById(`lec_comment_${task.id}`)?.value || "",
+        scores,
+        weighted: calc.weighted,
+        raw: calc.raw,
+        updatedAt: Date.now()
+      };
+      await persistState();
+      document.getElementById("lec-task").value = "";
+      onLecturerSubjectChange();
+      toast(`Markah ${task.name} disimpan!`);
+    };
+
+    window.saveLecturerTask = async (stuId, subId, taskId) => {
+      const sub = state.subjects.find(s => s.id === subId);
+      const task = sub?.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      const scores = {};
+      task.criteria.forEach(c => {
+        const el = document.querySelector(`input[name="lec_${taskId}_${c.id}"]:checked`);
+        scores[c.id] = el ? Number(el.value) : 0;
+      });
+      const calc = calcTaskWeighted(task, scores);
+      state.evaluations[`${stuId}__${taskId}`] = {
+        evaluator: "institution",
+        studentId: stuId,
+        subjectId: subId,
+        taskId,
+        evaluatorName: document.getElementById("lec-reviewer").value || "Pensyarah",
+        comment: document.getElementById(`lec_comment_${taskId}`)?.value || "",
+        scores,
+        weighted: calc.weighted,
+        raw: calc.raw,
+        updatedAt: Date.now()
+      };
+      await persistState();
+      renderLecturerTasks();
+      toast("Markah pensyarah disimpan!");
+    };
+
+    window.renderRubricEditor = () => {
+      const sub = state.subjects.find(s => s.id === document.getElementById("rubric-subject").value);
+      const wrap = document.getElementById("rubric-editor");
+      if (!sub) { wrap.innerHTML = ""; return; }
+      wrap.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+          <span class="text-xs font-semibold text-slate-600">Jumlah Tugasan: ${sub.tasks.length}</span>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="addRubricTask('${sub.id}','industry')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">+ Tugasan Industri</button>
+            <button type="button" onclick="addRubricTask('${sub.id}','institution')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">+ Tugasan Institusi</button>
+          </div>
+        </div>
+        ${sub.tasks.map((t, idx) => `
+        <div class="border border-slate-200 rounded-xl p-4 space-y-3 bg-white">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase px-2.5 py-1 rounded-full ${t.evaluator === "industry" ? "bg-emerald-50 text-emerald-700" : "bg-indigo-50 text-indigo-700"}">
+              ${t.evaluator === "industry" ? "Industri" : "Institusi"}
+            </span>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="addCriterion('${sub.id}',${idx})" class="px-2.5 py-1 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-semibold">+ Kriteria</button>
+              <button type="button" onclick="deleteRubricTask('${sub.id}',${idx})" class="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold">Buang Tugasan</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+            <input type="text" value="${t.name}" onchange="updateTaskMeta('${sub.id}',${idx},'name',this.value)" class="sm:col-span-2 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold" placeholder="Nama Tugasan" />
+            <input type="number" value="${t.weight}" onchange="updateTaskMeta('${sub.id}',${idx},'weight',Number(this.value))" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm" placeholder="Wajaran %" />
+            <input type="number" value="${t.maxRaw}" onchange="updateTaskMeta('${sub.id}',${idx},'maxRaw',Number(this.value))" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm" placeholder="Markah Mentah" />
+          </div>
+          <p class="text-xs text-slate-500">Penilai: ${t.evaluator === "industry" ? "Industri" : "Institusi"} • ${t.criteria.length} kriteria</p>
+          <div class="space-y-2">
+            ${t.criteria.map((c, cIdx) => {
+              const levels = getScaleLevels(c).slice().sort((a, b) => b - a);
+              const gridCols = Math.min(Math.max(levels.length, 1), 4);
+              return `
+              <div class="rounded-lg bg-slate-50 border border-slate-200 p-3 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 flex-1 min-w-[220px]">
+                    <span class="text-xs font-bold text-slate-500">${cIdx + 1}.</span>
+                    <input type="text" value="${c.title}" onchange="updateCriterionTitle('${sub.id}',${idx},${cIdx},this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs sm:text-sm font-semibold text-slate-800" placeholder="Tajuk kriteria..." />
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[11px] font-semibold text-slate-500">Skala: ${levels.join(", ")}</span>
+                    <button type="button" onclick="addScaleLevel('${sub.id}',${idx},${cIdx})" class="px-2 py-1 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold">+ Skala</button>
+                    <button type="button" onclick="deleteCriterion('${sub.id}',${idx},${cIdx})" class="px-2 py-1 rounded-lg text-rose-600 hover:bg-rose-50 text-xs font-semibold">Buang</button>
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-${gridCols} gap-2" style="direction:ltr;">
+                  ${levels.map(v => `
+                    <div class="space-y-1 rounded-lg border ${v === 4 ? "border-emerald-200 bg-emerald-50/40" : "border-slate-200 bg-white"} p-2">
+                      <div class="flex items-center justify-between gap-1">
+                        <label class="inline-flex items-center gap-1 text-[11px] font-bold text-slate-700">
+                          <span>Tahap</span>
+                          <input type="number" min="1" value="${v}" onchange="renameScaleLevel('${sub.id}',${idx},${cIdx},${v},Number(this.value))" class="w-14 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-[11px] font-bold text-slate-800" title="Kemaskini nilai skala" />
+                        </label>
+                        ${levels.length > 1 ? `<button type="button" onclick="deleteScaleLevel('${sub.id}',${idx},${cIdx},${v})" class="text-[11px] text-rose-600 hover:underline">Buang</button>` : ""}
+                      </div>
+                      <textarea rows="3" onchange="updateCriterionDesc('${sub.id}',${idx},${cIdx},${v},this.value)" class="w-full rounded border border-slate-300 bg-white p-1.5 text-[11px] leading-snug" placeholder="Deskripsi skor ${v}...">${c.descriptions?.[v] || defaultScaleDesc(v)}</textarea>
+                    </div>
+                  `).join("")}
+                </div>
+              </div>
+            `;
+            }).join("")}
+          </div>
+        </div>
+      `).join("")}
+      `;
+    };
+
+    window.addRubricTask = async (subId, evaluator) => {
+      const sub = state.subjects.find(s => s.id === subId);
+      if (!sub) return;
+      const newTask = {
+        id: `${sub.code.toLowerCase()}-${evaluator}-${Date.now()}`,
+        name: evaluator === "industry" ? "Industry - Tugasan Baharu" : "Institution - Tugasan Baharu",
+        evaluator,
+        weight: 10,
+        maxRaw: 20,
+        criteria: [
+          {
+            id: "c_" + Date.now(),
+            title: "Kriteria Baharu",
+            descriptions: {
+              0: "Tiada bukti / tidak memenuhi.",
+              1: "Tahap sangat minimum.",
+              2: "Tahap asas / memadai.",
+              3: "Baik dan jelas.",
+              4: "Cemerlang dan menyeluruh."
+            }
+          }
+        ]
+      };
+      sub.tasks.push(newTask);
+      await persistState();
+      renderRubricEditor();
+      renderAll();
+      toast("Tugasan rubrik baharu ditambah.");
+    };
+
+    window.deleteRubricTask = async (subId, taskIdx) => {
+      const sub = state.subjects.find(s => s.id === subId);
+      if (!sub || !sub.tasks[taskIdx]) return;
+      const removed = sub.tasks.splice(taskIdx, 1)[0];
+      if (removed) {
+        Object.keys(state.evaluations).forEach(k => {
+          if (k.endsWith(`__${removed.id}`)) delete state.evaluations[k];
+        });
+        Object.keys(state.taskProofs).forEach(k => {
+          if (k.endsWith(`__${removed.id}`)) delete state.taskProofs[k];
+        });
+      }
+      await persistState();
+      renderRubricEditor();
+      renderAll();
+      toast("Tugasan rubrik dibuang.");
+    };
+
+    window.addCriterion = async (subId, taskIdx) => {
+      const sub = state.subjects.find(s => s.id === subId);
+      const task = sub?.tasks?.[taskIdx];
+      if (!task) return;
+      task.criteria.push({
+        id: "c_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        title: "Kriteria Baharu",
+        descriptions: {
+          4: defaultScaleDesc(4),
+          3: defaultScaleDesc(3),
+          2: defaultScaleDesc(2),
+          1: defaultScaleDesc(1)
+        }
+      });
+      await persistState();
+      renderRubricEditor();
+      renderAll();
+      toast("Kriteria baharu ditambah.");
+    };
+
+    function defaultScaleDesc(val) {
+      const map = {
+        5: "Luar biasa / melebihi jangkaan; sangat tepat, inovatif, konsisten dan bertaraf industri sepenuhnya.",
+        4: "Cemerlang / sangat memuaskan; memenuhi semua kriteria dengan jelas, kemas, tepat dan berimpak tinggi.",
+        3: "Baik / memuaskan; memenuhi keperluan utama rubrik dengan struktur yang teratur dan sedikit kekurangan kecil.",
+        2: "Sederhana / asas; mencapai tahap minimum sahaja, kurang konsisten dan memerlukan penambahbaikan ketara.",
+        1: "Lemah / tidak memuaskan; tidak memenuhi kebanyakan keperluan rubrik atau banyak kecacatan ketara."
+      };
+      return map[val] || `Tahap pencapaian skala ${val}: memenuhi keperluan rubrik pada aras ${val} dengan dokumentasi/bukti yang sepadan.`;
+    }
+
+    // Tambah aras skala baharu (bermula dari 1, tiada 0)
+    window.addScaleLevel = async (subId, taskIdx, critIdx) => {
+      const sub = state.subjects.find(s => s.id === subId);
+      const crit = sub?.tasks?.[taskIdx]?.criteria?.[critIdx];
+      if (!crit) return;
+      const levels = getScaleLevels(crit).slice().sort((a, b) => a - b);
+      const nextVal = (levels[levels.length - 1] || 0) + 1;
+      crit.descriptions = { ...(crit.descriptions || {}), [nextVal]: defaultScaleDesc(nextVal) };
+      delete crit.descriptions[0];
+      await persistState();
+      renderRubricEditor();
+      renderAll();
+      toast(`Skala ${nextVal} ditambah.`);
+    };
+
+    // Kemaskini nombor aras skala (contoh: 4 -> 5)
+    window.renameScaleLevel = async (subId, taskIdx, critIdx, oldVal, newVal) => {
+      const sub = state.subjects.find(s => s.id === subId);
+      const crit = sub?.tasks?.[taskIdx]?.criteria?.[critIdx];
+      if (!crit || Number.isNaN(newVal) || newVal < 1) {
+        toast("Nilai skala mestilah nombor >= 1 (tiada 0).", "error");
+        renderRubricEditor();
+        return;
+      }
+      const desc = { ...(crit.descriptions || {}) };
+      const text = desc[oldVal] ?? "";
+      delete desc[oldVal];
+      delete desc[0];
+      desc[newVal] = text;
+      crit.descriptions = desc;
+
+      // Kemas kini skor tersimpan jika sepadan dengan nilai lama
+      const taskId = sub.tasks[taskIdx].id;
+      Object.values(state.evaluations).forEach(ev => {
+        if (ev?.taskId === taskId && ev?.scores && ev.scores[crit.id] === oldVal) {
+          ev.scores[crit.id] = newVal;
+        }
+      });
+
+      await persistState();
+      renderRubricEditor();
+      renderAll();
+      toast(`Skala dikemas kini ke ${newVal}.`);
+    };
+
+    // Buang aras skala tertentu
+    window.deleteScaleLevel = async (subId, taskIdx, critIdx, val) => {
+      const sub = state.subjects.find(s => s.id === subId);
+      const crit = sub?.tasks?.[taskIdx]?.criteria?.[critIdx];
+      if (!crit) return;
+      const levels = getScaleLevels(crit);
+      if (levels.length <= 1) {
+        toast("Sekurang-kurangnya 1 skala diperlukan.", "error");
+        return;
+      }
+      const desc = { ...(crit.descriptions || {}) };
+      delete desc[val];
+      delete desc[0];
+      crit.descriptions = desc;
+
+      const taskId = sub.tasks[taskIdx].id;
+      Object.values(state.evaluations).forEach(ev => {
+        if (ev?.taskId === taskId && ev?.scores && ev.scores[crit.id] === val) {
+          delete ev.scores[crit.id];
+        }
+      });
+
+      await persistState();
+      renderRubricEditor();
+      renderAll();
+      toast(`Skala ${val} dibuang.`);
+    };
+
+    window.updateCriterionTitle = async (subId, taskIdx, critIdx, title) => {
+      const sub = state.subjects.find(s => s.id === subId);
+      const crit = sub?.tasks?.[taskIdx]?.criteria?.[critIdx];
+      if (!crit) return;
+      crit.title = title.trim() || "Kriteria";
+      await persistState();
+      renderAll();
+      toast("Tajuk kriteria dikemas kini.");
+    };
+
+    window.deleteCriterion = async (subId, taskIdx, critIdx) => {
+      const sub = state.subjects.find(s => s.id === subId);
+      const task = sub?.tasks?.[taskIdx];
+      if (!task || !task.criteria[critIdx]) return;
+      if (task.criteria.length <= 1) {
+        toast("Sekurang-kurangnya 1 kriteria diperlukan bagi setiap tugasan.", "error");
+        return;
+      }
+      const removed = task.criteria.splice(critIdx, 1)[0];
+      if (removed) {
+        Object.values(state.evaluations).forEach(ev => {
+          if (ev?.taskId === task.id && ev?.scores && removed.id in ev.scores) {
+            delete ev.scores[removed.id];
+          }
+        });
+      }
+      await persistState();
+      renderRubricEditor();
+      renderAll();
+      toast("Kriteria dibuang.");
+    };
+
+    window.updateCriterionDesc = async (subId, taskIdx, critIdx, scoreVal, text) => {
+      const sub = state.subjects.find(s => s.id === subId);
+      const crit = sub?.tasks?.[taskIdx]?.criteria?.[critIdx];
+      if (!crit) return;
+      crit.descriptions = { ...(crit.descriptions || {}), [scoreVal]: text };
+      await persistState();
+      toast("Deskripsi rubrik dikemas kini.");
+    };
+
+    window.updateTaskMeta = async (subId, idx, field, val) => {
+      const sub = state.subjects.find(s => s.id === subId);
+      if (!sub) return;
+      sub.tasks[idx][field] = val;
+      await persistState();
+      toast("Rubrik dikemas kini.");
+    };
+
+    function renderReport(students) {
+      const rows = [];
+      students.forEach(s => {
+        const subs = state.subjects.filter(sub => sub.semester === semFromClass(s.cls));
+        subs.forEach(sub => {
+          let ind = 0, ins = 0;
+          const maxWeight = sub.tasks.reduce((acc, t) => acc + (Number(t.weight) || 0), 0);
+          const taskBreakdown = sub.tasks.map(t => {
+            const ev = state.evaluations[`${s.id}__${t.id}`];
+            const weighted = ev ? Number(ev.weighted || 0) : 0;
+            const weight = Number(t.weight) || 0;
+            const maxCriteria = t.criteria.reduce((acc, c) => {
+              const lvls = getScaleLevels(c);
+              return acc + (Math.max(...lvls) || 4);
+            }, 0);
+            const rawSum = ev?.scores
+              ? t.criteria.reduce((acc, c) => acc + (Number(ev.scores[c.id]) || 0), 0)
+              : 0;
+            const done = isTaskComplete(t, ev);
+            const taskRatio = weight > 0 ? (weighted / weight) * 100 : 0;
+            let taskIndicator = "Rendah";
+            let taskBadgeClass = "bg-rose-100 text-rose-800 border-rose-200";
+            if (taskRatio >= 75) {
+              taskIndicator = "Tinggi";
+              taskBadgeClass = "bg-emerald-100 text-emerald-800 border-emerald-200";
+            } else if (taskRatio >= 50) {
+              taskIndicator = "Sederhana";
+              taskBadgeClass = "bg-amber-100 text-amber-800 border-amber-200";
+            }
+            if (t.evaluator === "industry") ind += weighted;
+            else ins += weighted;
+            return {
+              id: t.id,
+              name: t.name,
+              evaluator: t.evaluator,
+              weighted,
+              weight,
+              rawSum,
+              maxCriteria,
+              taskIndicator,
+              taskBadgeClass,
+              done
+            };
+          });
+
+          const total = ind + ins;
+          const ratio = maxWeight > 0 ? (total / maxWeight) * 100 : total;
+          let indicator = "Rendah";
+          let badgeClass = "bg-rose-100 text-rose-800 border-rose-200";
+          if (ratio >= 75) {
+            indicator = "Tinggi";
+            badgeClass = "bg-emerald-100 text-emerald-800 border-emerald-200";
+          } else if (ratio >= 50) {
+            indicator = "Sederhana";
+            badgeClass = "bg-amber-100 text-amber-800 border-amber-200";
+          }
+          rows.push({ s, sub, taskBreakdown, ind, ins, total, maxWeight, indicator, badgeClass });
+        });
+      });
+
+      document.getElementById("report-tbody").innerHTML = rows.map(r => `
+        <tr>
+          <td class="py-2.5 px-3 font-medium align-top">${r.s.name} <span class="text-xs text-slate-400">(${r.s.matric})</span></td>
+          <td class="py-2.5 px-3 align-top">${r.s.cls}</td>
+          <td class="py-2.5 px-3 align-top">${r.sub.code}</td>
+          <td class="py-2.5 px-3 align-top">
+            <div class="flex flex-wrap gap-1.5">
+              ${r.taskBreakdown.map(tb => `
+                <span class="inline-flex flex-wrap items-center gap-1 px-2 py-1 rounded-lg text-[11px] border ${tb.evaluator === "industry" ? "bg-emerald-50/70 border-emerald-200 text-emerald-900" : "bg-indigo-50/70 border-indigo-200 text-indigo-900"}">
+                  <span class="font-semibold">${tb.name}:</span>
+                  <span class="font-bold">${tb.weighted.toFixed(2)}/${tb.weight}%</span>
+                  <span class="text-[10px] text-slate-600">(Total: ${tb.rawSum}/${tb.maxCriteria})</span>
+                  <span class="inline-flex items-center px-1.5 py-0.2 rounded-full text-[10px] font-semibold border ${tb.taskBadgeClass}">${tb.taskIndicator}</span>
+                  <span class="text-[10px] ${tb.done ? "text-emerald-700" : "text-amber-700"}">[${tb.done ? "Selesai" : "Belum"}]</span>
+                </span>
+              `).join("")}
+            </div>
+          </td>
+          <td class="py-2.5 px-3 text-emerald-700 font-semibold align-top">${r.ind.toFixed(2)}%</td>
+          <td class="py-2.5 px-3 text-indigo-700 font-semibold align-top">${r.ins.toFixed(2)}%</td>
+          <td class="py-2.5 px-3 font-bold text-slate-900 align-top">${r.total.toFixed(2)} <span class="text-xs font-normal text-slate-400">/ ${r.maxWeight}%</span></td>
+          <td class="py-2.5 px-3 align-top">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${r.badgeClass}">
+              ${r.indicator}
+            </span>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    window.exportCSV = () => {
+      const semFilter = document.getElementById("admin-sem-filter")?.value || "ALL";
+      const students = semFilter === "ALL"
+        ? state.students
+        : state.students.filter(s => semFromClass(s.cls) === semFilter);
+
+      const allTaskCols = [];
+      const seenTaskIds = new Set();
+      students.forEach(s => {
+        const subs = state.subjects.filter(sub => sub.semester === semFromClass(s.cls));
+        subs.forEach(sub => {
+          sub.tasks.forEach(t => {
+            if (!seenTaskIds.has(t.id)) {
+              seenTaskIds.add(t.id);
+              allTaskCols.push({ id: t.id, label: `${sub.code} - ${t.name}` });
+            }
+          });
+        });
+      });
+
+      const taskHeaders = allTaskCols.flatMap(c => [
+        `"${c.label.replace(/"/g, '""')} (Wajaran %)"`,
+        `"${c.label.replace(/"/g, '""')} (Total Marks)"`,
+        `"${c.label.replace(/"/g, '""')} (Indikator)"`
+      ]);
+
+      const header = [
+        "Nama",
+        "No Matrik",
+        "Kelas",
+        "Syarikat",
+        "Subjek",
+        ...taskHeaders,
+        "Industri (%)",
+        "Institusi (%)",
+        "Total Marks (%)",
+        "Wajaran Penuh (%)",
+        "Indikator"
+      ];
+      const lines = [header.join(",")];
+
+      students.forEach(s => {
+        const subs = state.subjects.filter(sub => sub.semester === semFromClass(s.cls));
+        subs.forEach(sub => {
+          let ind = 0, ins = 0;
+          const maxWeight = sub.tasks.reduce((acc, t) => acc + (Number(t.weight) || 0), 0);
+          const taskDataMap = {};
+          sub.tasks.forEach(t => {
+            const ev = state.evaluations[`${s.id}__${t.id}`];
+            const weighted = ev ? Number(ev.weighted || 0) : 0;
+            const weight = Number(t.weight) || 0;
+            const maxCriteria = t.criteria.reduce((acc, c) => {
+              const lvls = getScaleLevels(c);
+              return acc + (Math.max(...lvls) || 4);
+            }, 0);
+            const rawSum = ev?.scores
+              ? t.criteria.reduce((acc, c) => acc + (Number(ev.scores[c.id]) || 0), 0)
+              : 0;
+            const taskRatio = weight > 0 ? (weighted / weight) * 100 : 0;
+            const taskIndicator = taskRatio >= 75 ? "Tinggi" : (taskRatio >= 50 ? "Sederhana" : "Rendah");
+            taskDataMap[t.id] = { weighted, rawSum, maxCriteria, taskIndicator };
+            if (t.evaluator === "industry") ind += weighted;
+            else ins += weighted;
+          });
+          const total = ind + ins;
+          const ratio = maxWeight > 0 ? (total / maxWeight) * 100 : total;
+          const indicator = ratio >= 75 ? "Tinggi" : (ratio >= 50 ? "Sederhana" : "Rendah");
+
+          const taskCells = allTaskCols.flatMap(c => {
+            const belongs = sub.tasks.some(t => t.id === c.id);
+            if (!belongs) return ["", "", ""];
+            const td = taskDataMap[c.id] || { weighted: 0, rawSum: 0, maxCriteria: 0, taskIndicator: "Rendah" };
+            return [
+              td.weighted.toFixed(2),
+              `"${td.rawSum}/${td.maxCriteria}"`,
+              `"${td.taskIndicator}"`
+            ];
+          });
+
+          lines.push([
+            `"${String(s.name || "").replace(/"/g, '""')}"`,
+            `"${String(s.matric || "").replace(/"/g, '""')}"`,
+            `"${String(s.cls || "").replace(/"/g, '""')}"`,
+            `"${String(s.company || "").replace(/"/g, '""')}"`,
+            `"${String(sub.code || "").replace(/"/g, '""')}"`,
+            ...taskCells,
+            ind.toFixed(2),
+            ins.toFixed(2),
+            total.toFixed(2),
+            maxWeight.toFixed(2),
+            `"${indicator}"`
+          ].join(","));
+        });
+      });
+
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "laporan_enilai_dcs.csv";
+      a.click();
+    };
+
+    function renderAll() {
+      const indSel = document.getElementById("ind-student");
+      const prevInd = indSel.value;
+      indSel.innerHTML = state.students.map(s => `<option value="${s.id}">${s.name} — ${s.cls} (${s.matric})</option>`).join("");
+      if (prevInd && state.students.some(s => s.id === prevInd)) indSel.value = prevInd;
+      onIndustryStudentChange();
+      if (state.adminUnlocked) refreshAdminViews();
+    }
+
+    loadLocal();
+    const params = new URLSearchParams(location.search);
+    if (params.get("mod") === "industri") {
+      applyIndustryOnlyUI(true);
+      switchMode("industry");
+    }
+    renderAll();
+    initCloud();
+  </script>
+</body>
+</html>
